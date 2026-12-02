@@ -1,1408 +1,627 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#c74498">
-<title>LETIOKÊ Messenger</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LETIOKÊ - Player</title>
 <style>
-
-*{
-  box-sizing:border-box;
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:#000;font:12px Tahoma,Verdana,Arial,sans-serif;color:#222}
+button{font:inherit;cursor:pointer}
+.window{position:absolute;top:3%;left:3%;width:94%;height:94%;display:flex;flex-direction:column;overflow:hidden;border:2px solid #b83889;background:#f8d8eb}
+.titlebar{display:flex;align-items:center;gap:6px;padding:4px 7px;background:linear-gradient(#ffbde6,#e969b5,#c74498,#ba3188,#ed8ac5);color:white;font-weight:bold;flex-shrink:0}
+.spacer{flex:1}
+.windowbutton{width:17px;height:17px;text-align:center;border:1px solid white;border-radius:3px;background:linear-gradient(#f5a9d7,#c23c92)}
+.close{background:#d84262}
+.menubar{display:flex;gap:14px;padding:3px 8px;background:#fff0f8;border-bottom:1px solid #dba6c7;font-size:10px;flex-shrink:0}
+.toolbar{display:flex;gap:8px;padding:3px 6px;background:linear-gradient(#fff5fc,#efb9da);border-bottom:1px solid #ba80a4;flex-shrink:0}
+.tool{display:flex;align-items:center;gap:5px;padding:4px 8px;background:transparent;border:1px solid transparent;color:#432237;white-space:nowrap}
+.tool:hover{border-color:#bd7ca5;background:#fff0f8}
+.tool:disabled{opacity:.45}
+.pixel{width:18px;height:18px;flex-shrink:0;shape-rendering:crispEdges}
+.smallpixel{width:13px;height:13px;flex-shrink:0;shape-rendering:crispEdges}
+.layout{flex:1 1 0;min-height:0;min-width:0;display:grid;grid-template-columns:20% minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:4px;padding:4px;overflow:hidden}
+aside{min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;padding:4px;background:#fff7fc;border:1px solid #a86d93;overflow:hidden}
+.paneltitle{padding:3px 4px;color:#60234b;font-weight:bold;background:linear-gradient(#fff4fb,#edb0d6);border:1px solid #cc8bb4;font-size:10px;flex-shrink:0}
+.nextbox{display:flex;gap:4px;padding:4px;background:#f4c3e1;border:1px solid #d08db7;max-height:20%;overflow:hidden;flex-shrink:0}
+#next{min-width:0;font-weight:bold;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#queue{list-style:none;padding:0;margin:0;flex:1 1 0;min-height:0;overflow:auto}
+#queue li{display:flex;gap:4px;padding:5px 2px;border-bottom:1px solid #efd6e5}
+.contacttext{min-width:0;overflow-wrap:anywhere}
+.contactname{display:block;font-weight:bold;font-size:11px}
+.contacttitle{display:block;color:#777;font-size:10px}
+.qrpanel{padding:4px;text-align:center;background:#f8dcec;border:1px solid #c58caf;flex-shrink:0;overflow:hidden}
+#qr{padding:7px;background:white;width:fit-content;max-width:100%;margin:auto}
+#qr img,#qr canvas{width:var(--qr-size,80px)!important;height:var(--qr-size,80px)!important;max-width:100%;image-rendering:pixelated}
+.qrtext{font-weight:bold;color:#54213f;font-size:10px;margin-top:3px}
+.conversation{display:flex;flex-direction:column;min-width:0;min-height:0;gap:3px;overflow:hidden}
+.recipient{padding:3px 6px;border:1px solid #bd7ca5;background:#fff7fc;font-size:10px;flex-shrink:0}
+.screen{position:relative;flex:1 1 0;min-height:0;min-width:0;background:black;overflow:hidden}
+#video{position:absolute;top:0;left:0;width:100%!important;height:100%!important;max-width:100%;max-height:100%;border:0}
+#notice{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;background:linear-gradient(145deg,#fff3fb,#f4badc,#e48cbd);color:#8a205f;font-size:var(--notice-size,24px);font-weight:bold;pointer-events:none;overflow:hidden;padding:5px}
+#notice[hidden]{display:none}
+.transition-window{width:85%;max-width:650px;max-height:98%;background:#fff2fa;border:2px solid #b54b8c;border-radius:4px;overflow:hidden;white-space:normal}
+.transition-title{padding:4px 8px;text-align:left;color:white;font-size:12px;background:linear-gradient(#f9b1dd,#d75ba8,#b52d83)}
+.transition-content{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px}
+.transition-label{font-size:12px;color:#71334f}
+#transition-name{font-size:var(--name-size,28px);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#transition-song{font-size:var(--song-size,18px);color:#333;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#transition-clock{font-size:var(--clock-size,36px);line-height:1}
+.progress-track{width:85%;height:12px;padding:2px;background:white;border:2px inset #c48aaf}
+#transition-progress{width:100%;height:100%;background:repeating-linear-gradient(90deg,#d354a0 0px,#e987c3 9px,#d354a0 13px,#fff2fa 13px,#fff2fa 16px)}
+.transition-footer{font-size:10px;color:#79526b}
+.formatbar{display:flex;gap:10px;align-items:center;padding:2px 6px;background:linear-gradient(#fff0f9,#efb5d8);border:1px solid #c28aaf;flex-shrink:0}
+.fontletter{font:bold 13px Georgia;color:#512577}
+.messagebox{padding:4px 7px;background:white;border:2px inset #c58caf;min-width:0;flex-shrink:0}
+#current{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statusbar{display:flex;align-items:center;gap:5px;padding:3px 6px;background:#f4c6e1;color:#53364a;font-size:10px;flex-shrink:0}
+.online{width:7px;height:7px;background:#42ad36;border:1px solid #247a22;flex-shrink:0}
+#status{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:500px){
+.formatbar{display:none}
+.nextbox .pixel{display:none}
+.toolbar{padding:1px 4px}
+.tool{padding:2px 5px}
 }
-
-body{
-  margin:0;
-  padding:10px;
-  min-height:100dvh;
-  background:linear-gradient(
-    145deg,
-    #ffe3f4,
-    #e7a2ce,
-    #d978b5
-  );
-  color:#222;
-  font-family:Tahoma,Verdana,Arial,sans-serif;
-  font-size:14px;
+@media(max-height:350px){
+.menubar,.recipient,.transition-footer{display:none}
+.paneltitle{padding:1px 2px}
+#current{font-size:10px}
 }
-
-button,input{
-  font-family:Tahoma,Verdana,Arial,sans-serif;
-  font-size:16px;
-}
-
-button{
-  cursor:pointer;
-}
-
-button:disabled{
-  opacity:.5;
-  cursor:default;
-}
-
-.window{
-  max-width:600px;
-  margin:0 auto;
-  border:3px solid #b83889;
-  border-radius:5px 5px 0 0;
-  background:#f8d8eb;
-  overflow:hidden;
-  box-shadow:3px 4px 12px #87305b44;
-}
-
-/* BARRA WINDOWS XP */
-
-.titlebar{
-  display:flex;
-  align-items:center;
-  gap:7px;
-  min-height:32px;
-  padding:5px 7px;
-  background:linear-gradient(
-    #ffbde6 0%,
-    #e969b5 12%,
-    #c74498 48%,
-    #ba3188 85%,
-    #ed8ac5 100%
-  );
-  color:white;
-  font-size:14px;
-  font-weight:bold;
-  text-shadow:1px 1px #853260;
-}
-
-.spacer{
-  flex:1;
-}
-
-.windowbutton{
-  display:grid;
-  place-items:center;
-  width:21px;
-  height:21px;
-  color:white;
-  font:bold 16px Tahoma;
-  border:1px solid white;
-  border-radius:3px;
-  background:linear-gradient(
-    #f5a9d7,
-    #c23c92
-  );
-}
-
-.windowbutton.close{
-  background:linear-gradient(
-    #ffa5b5,
-    #d84262
-  );
-}
-
-.menubar{
-  display:flex;
-  gap:16px;
-  padding:7px 10px;
-  background:#fff0f8;
-  border-bottom:1px solid #dba6c7;
-  font-size:11px;
-  color:#432237;
-}
-
-.content{
-  padding:10px;
-  background:#fff7fc;
-}
-
-/* ICONES PIXELADOS */
-
-.pixel{
-  width:24px;
-  height:24px;
-  image-rendering:pixelated;
-  shape-rendering:crispEdges;
-  flex-shrink:0;
-}
-
-.smallpixel{
-  width:18px;
-  height:18px;
-  image-rendering:pixelated;
-  shape-rendering:crispEdges;
-  flex-shrink:0;
-}
-
-/* PERFIL MSN */
-
-.profile{
-  display:flex;
-  align-items:center;
-  gap:13px;
-  padding:12px 8px 17px;
-  border-bottom:1px solid #dfb5ce;
-  margin-bottom:12px;
-}
-
-.avatar{
-  display:grid;
-  place-items:center;
-  width:65px;
-  height:65px;
-  flex-shrink:0;
-  border:2px solid #b880a3;
-  background:linear-gradient(
-    #ffffff,
-    #f3c1df
-  );
-  box-shadow:inset 1px 1px white;
-}
-
-.avatar svg{
-  width:48px;
-  height:48px;
-  shape-rendering:crispEdges;
-}
-
-h1{
-  margin:0 0 3px;
-  font-size:28px;
-  color:#84235e;
-  letter-spacing:-1px;
-}
-
-.profile-online{
-  font-size:12px;
-  color:#33852c;
-}
-
-.personal-message{
-  color:#886379;
-  font-size:12px;
-  margin-top:5px;
-}
-
-/* INSTRUCOES */
-
-.instructions{
-  border:1px solid #cc8bb4;
-  background:linear-gradient(
-    #fff3fa,
-    #f5d1e7
-  );
-  margin-bottom:17px;
-  padding:12px;
-}
-
-.instructions-title{
-  display:flex;
-  align-items:center;
-  gap:7px;
-  font-weight:bold;
-  font-size:15px;
-  color:#70244f;
-  margin-bottom:10px;
-}
-
-.instructions ol{
-  padding-left:20px;
-  margin:0 0 14px;
-}
-
-.instructions li{
-  padding-left:2px;
-  margin-bottom:8px;
-  font-size:13px;
-  line-height:1.5;
-}
-
-.youtube{
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  gap:8px;
-  padding:11px;
-  text-decoration:none;
-  font-weight:bold;
-  color:#72214f;
-  border:1px solid #b67da0;
-  border-radius:3px;
-  background:linear-gradient(
-    white,
-    #efb9da
-  );
-  box-shadow:inset 1px 1px white;
-}
-
-.youtube:active{
-  background:#e8a4cb;
-}
-
-.youtube svg{
-  width:24px;
-  height:24px;
-}
-
-/* FORMULARIO */
-
-label{
-  display:block;
-  font-weight:bold;
-  font-size:12px;
-  color:#60234b;
-  margin-bottom:6px;
-}
-
-input{
-  width:100%;
-  padding:12px 10px;
-  margin-bottom:14px;
-  border:2px inset #c58caf;
-  border-radius:0;
-  background:white;
-  color:#222;
-  outline:none;
-  min-width:0;
-}
-
-input:focus{
-  border-color:#a82c79;
-}
-
-input::placeholder{
-  color:#a18b98;
-}
-
-.link-row{
-  display:flex;
-  gap:6px;
-  margin-bottom:12px;
-}
-
-.link-row input{
-  flex:1;
-  min-width:0;
-  margin-bottom:0;
-}
-
-.xpbutton{
-  border:1px solid #a16b91;
-  border-radius:3px;
-  background:linear-gradient(
-    #ffffff,
-    #f5d1e7 45%,
-    #eaa3ce 55%,
-    #f2c4df
-  );
-  box-shadow:inset 1px 1px white;
-  color:#60234b;
-  font-weight:bold;
-}
-
-.xpbutton:active{
-  background:#e5a4cc;
-  box-shadow:inset 1px 1px 3px #b46c98;
-}
-
-.paste{
-  padding:8px 10px;
-  white-space:nowrap;
-  font-size:13px;
-}
-
-.add{
-  width:100%;
-  padding:13px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  font-size:16px;
-}
-
-#feedback{
-  font-size:12px;
-  text-align:center;
-  color:#84235e;
-  line-height:1.5;
-  margin:10px 0;
-  min-height:18px;
-}
-
-/* LISTA DE CONTATOS */
-
-.paneltitle{
-  display:flex;
-  align-items:center;
-  gap:6px;
-  padding:8px;
-  color:#60234b;
-  font-weight:bold;
-  background:linear-gradient(
-    #fff4fb,
-    #edb0d6
-  );
-  border:1px solid #cc8bb4;
-  font-size:13px;
-}
-
-#queue{
-  min-height:80px;
-  background:white;
-  border:1px solid #d5aac4;
-  border-top:0;
-  padding:4px 7px;
-}
-
-.item{
-  display:flex;
-  align-items:center;
-  gap:7px;
-  padding:12px 2px;
-  border-bottom:1px solid #efd6e5;
-}
-
-.item:last-child{
-  border-bottom:0;
-}
-
-.number{
-  color:#9c6686;
-  font-size:11px;
-  min-width:15px;
-  text-align:center;
-}
-
-.info{
-  flex:1;
-  min-width:0;
-  overflow-wrap:anywhere;
-}
-
-.contactname{
-  display:block;
-  color:#222;
-  font-size:14px;
-  font-weight:bold;
-}
-
-.contacttitle{
-  display:block;
-  color:#777;
-  font-size:12px;
-  line-height:1.4;
-  margin-top:4px;
-}
-
-.remove{
-  flex-shrink:0;
-  padding:7px;
-  border:1px solid #c58caf;
-  border-radius:3px;
-  background:linear-gradient(
-    white,
-    #f5d4e7
-  );
-  color:#85385e;
-  font-size:11px;
-}
-
-.remove:active{
-  background:#e7a2ce;
-}
-
-.empty{
-  padding:22px 10px;
-  color:#99758a;
-  text-align:center;
-  font-size:13px;
-  line-height:1.5;
-}
-
-/* STATUS */
-
-.statusbar{
-  display:flex;
-  align-items:center;
-  gap:6px;
-  padding:7px;
-  background:#f4c6e1;
-  border-top:1px solid white;
-  color:#53364a;
-  font-size:10px;
-}
-
-.online-dot{
-  width:8px;
-  height:8px;
-  background:#aaa;
-  border:1px solid #777;
-  flex-shrink:0;
-}
-
-.online-dot.connected{
-  background:#42ad36;
-  border-color:#247a22;
-}
-
-#status{
-  flex:1;
-}
-
-/* JANELA DE CONFIRMACAO MSN */
-
-dialog{
-  width:90%;
-  max-width:360px;
-  padding:0;
-  border:2px solid #b54b8c;
-  border-radius:4px;
-  background:#fff2fa;
-  color:#222;
-  box-shadow:4px 4px 10px #0004;
-}
-
-dialog::backdrop{
-  background:#32132688;
-}
-
-.dialog-title{
-  display:flex;
-  align-items:center;
-  gap:7px;
-  padding:7px 9px;
-  background:linear-gradient(
-    #f9b1dd,
-    #d75ba8,
-    #b52d83
-  );
-  color:white;
-  font-weight:bold;
-  font-size:13px;
-}
-
-.dialog-content{
-  padding:17px;
-}
-
-.dialog-content h3{
-  color:#84235e;
-  margin:0 0 10px;
-  font-size:16px;
-}
-
-#question{
-  font-size:13px;
-  line-height:1.5;
-  overflow-wrap:anywhere;
-}
-
-.actions{
-  display:flex;
-  gap:8px;
-  margin-top:20px;
-}
-
-.actions button{
-  flex:1;
-  padding:10px;
-  font-size:13px;
-}
-
-.yes{
-  background:linear-gradient(
-    #ffe4ee,
-    #e897b9
-  );
-}
-
 </style>
 </head>
-
 <body>
-
-<!-- ICONES PIXELADOS -->
-
-<svg xmlns="http://www.w3.org/2000/svg"
-style="position:absolute;width:0;height:0">
-
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0">
 <symbol id="person" viewBox="0 0 16 16">
-
-  <path fill="#205820"
-  d="M5 1h6v1h2v6h-2v2h3v2h1v4H1v-4h1v-2h3V8H3V2h2z"/>
-
-  <path fill="#90e663"
-  d="M5 2h6v1h1v4h-2v2H6V7H4V3h1z"/>
-
-  <path fill="#46ad32"
-  d="M4 10h8v2h2v3H2v-3h2z"/>
-
-  <path fill="#d4ffb4"
-  d="M5 3h4v2H5z"/>
-
+<path fill="#205820" d="M5 1h6v1h2v6h-2v2h3v2h1v4H1v-4h1v-2h3V8H3V2h2z"/>
+<path fill="#90e663" d="M5 2h6v1h1v4h-2v2H6V7H4V3h1z"/>
+<path fill="#46ad32" d="M4 10h8v2h2v3H2v-3h2z"/>
 </symbol>
-
-<symbol id="addicon" viewBox="0 0 16 16">
-
-  <path fill="#246a26"
-  d="M6 0h4v6h6v4h-6v6H6v-6H0V6h6z"/>
-
-  <path fill="#80d957"
-  d="M7 1h2v6h6v2H9v6H7V9H1V7h6z"/>
-
+<symbol id="playicon" viewBox="0 0 16 16">
+<path fill="#285f25" d="M3 1L15 8 3 15Z"/>
+<path fill="#6edb4b" d="M4 3L12 8 4 13Z"/>
 </symbol>
-
-<symbol id="smileicon" viewBox="0 0 16 16">
-
-  <path fill="#9e7017"
-  d="M4 0h8v2h2v2h2v8h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z"/>
-
-  <path fill="#ffe05b"
-  d="M4 2h8v2h2v8h-2v2H4v-2H2V4h2z"/>
-
-  <path fill="#5a4217"
-  d="M4 5h2v3H4zM10 5h2v3h-2zM4 10h2v2h4v-2h2v3H4z"/>
-
+<symbol id="pauseicon" viewBox="0 0 16 16">
+<path fill="#8c6320" d="M2 2h5v12H2zM9 2h5v12H9z"/>
+<path fill="#ffdb68" d="M3 3h3v10H3zM10 3h3v10h-3z"/>
 </symbol>
-
-<symbol id="youtubeicon" viewBox="0 0 24 24">
-
-  <rect x="1" y="4" width="22"
-  height="16" rx="4" fill="#e32335"/>
-
-  <path fill="white"
-  d="M9 8l7 4-7 4z"/>
-
+<symbol id="skipicon" viewBox="0 0 16 16">
+<path fill="#46ad32" d="M1 2L11 8 1 14ZM12 2h3v12h-3z"/>
 </symbol>
-
+<symbol id="screenicon" viewBox="0 0 16 16">
+<path fill="#555" d="M0 1h16v11H0zM6 12h4v2h3v2H3v-2h3z"/>
+<path fill="#8ed7ef" d="M1 2h14v8H1z"/>
+</symbol>
 </svg>
 
-<div class="window">
-
-<!-- BARRA DE TITULO -->
-
+<div class="window" id="mainWindow">
 <div class="titlebar">
-
-  <svg class="smallpixel">
-    <use href="#person"/>
-  </svg>
-
-  LETIOKÊ Messenger
-
-  <div class="spacer"></div>
-
-  <span class="windowbutton">_</span>
-
-  <span class="windowbutton">□</span>
-
-  <span class="windowbutton close">×</span>
-
+<svg class="smallpixel"><use href="#person"/></svg>
+LETIOKÊ Messenger
+<div class="spacer"></div>
+<span class="windowbutton">_</span>
+<span class="windowbutton">□</span>
+<span class="windowbutton close">×</span>
 </div>
-
-<!-- MENU MSN -->
 
 <div class="menubar">
-
-  <span><u>A</u>rquivo</span>
-
-  <span><u>C</u>ontatos</span>
-
-  <span>Aç<u>õ</u>es</span>
-
-  <span>A<u>j</u>uda</span>
-
+<span>Arquivo</span>
+<span>Contatos</span>
+<span>Ações</span>
+<span>Ferramentas</span>
+<span>Ajuda</span>
 </div>
 
-<main class="content">
-
-<!-- PERFIL -->
-
-<div class="profile">
-
-  <div class="avatar">
-
-    <svg>
-      <use href="#person"/>
-    </svg>
-
-  </div>
-
-  <div>
-
-    <h1>LETIOKÊ</h1>
-
-    <div class="profile-online" id="profile-status">
-      (Conectando...)
-    </div>
-
-    <div class="personal-message">
-      O palco é seu!
-    </div>
-
-  </div>
-
+<div class="toolbar">
+<button class="tool" id="start" disabled><svg class="pixel"><use href="#playicon"/></svg>Iniciar</button>
+<button class="tool" id="pause" disabled><svg class="pixel"><use href="#pauseicon"/></svg>Pausar</button>
+<button class="tool" id="skip" disabled><svg class="pixel"><use href="#skipicon"/></svg>Pular</button>
+<button class="tool" id="full"><svg class="pixel"><use href="#screenicon"/></svg>Tela cheia</button>
 </div>
 
-<!-- INSTRUCOES -->
-
-<div class="instructions">
-
-  <div class="instructions-title">
-
-    <svg class="smallpixel">
-      <use href="#smileicon"/>
-    </svg>
-
-    Como participar?
-
-  </div>
-
-  <ol>
-
-    <li>
-      Escolha sua música no aplicativo
-      <strong>YouTube</strong>.
-      Procure pela versão karaokê.
-    </li>
-
-    <li>
-      Toque em <strong>Compartilhar</strong>
-      e depois em <strong>Copiar link</strong>.
-    </li>
-
-    <li>
-      Cole o link abaixo, informe seu nome
-      e entre na fila!
-    </li>
-
-  </ol>
-
-  <a class="youtube"
-    href="https://www.youtube.com/results?search_query=karaoke"
-    target="_blank"
-    rel="noopener">
-
-    <svg>
-      <use href="#youtubeicon"/>
-    </svg>
-
-    Abrir YouTube
-
-  </a>
-
+<div class="layout">
+<aside>
+<div class="paneltitle">Próximo a cantar</div>
+<div class="nextbox">
+<svg class="pixel"><use href="#person"/></svg>
+<div id="next">Fila vazia</div>
 </div>
-
-<!-- FORMULARIO -->
-
-<form id="form">
-
-  <label for="name">
-    Seu nome ou nome do grupo
-  </label>
-
-  <input
-    id="name"
-    placeholder="Digite seu nome"
-    maxlength="60"
-    autocomplete="nickname"
-    required
-  >
-
-  <label for="link">
-    Link da música
-  </label>
-
-  <div class="link-row">
-
-    <input
-      id="link"
-      type="url"
-      placeholder="Cole o link do YouTube"
-      maxlength="500"
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false"
-      required
-    >
-
-    <button
-      type="button"
-      class="xpbutton paste"
-      id="paste">
-
-      Colar link
-
-    </button>
-
-  </div>
-
-  <button
-    class="xpbutton add"
-    id="add"
-    disabled>
-
-    <svg class="smallpixel">
-      <use href="#addicon"/>
-    </svg>
-
-    <span id="add-label">
-      Entrar na fila
-    </span>
-
-  </button>
-
-</form>
-
-<p id="feedback" role="status"></p>
-
-<!-- FILA DE ESPERA -->
-
-<div class="paneltitle">
-
-  <svg class="smallpixel">
-    <use href="#person"/>
-  </svg>
-
-  Fila de espera (<span id="count">0</span>)
-
+<div class="paneltitle">Fila de espera (<span id="count">0</span>)</div>
+<ul id="queue"></ul>
+<div class="qrpanel">
+<div id="qr"></div>
+<div class="qrtext">Escaneie para cantar</div>
 </div>
+</aside>
 
-<div id="queue">
-
-  <div class="empty">
-    Carregando músicas...
-  </div>
-
+<section class="conversation">
+<div class="recipient">Para: Todos os contatos (Online)</div>
+<div class="screen" id="screen">
+<div id="video"></div>
+<div id="notice">Aguardando músicas...</div>
 </div>
-
-</main>
-
-<!-- BARRA INFERIOR -->
+<div class="formatbar">
+<span class="fontletter">A</span>
+<span>☺</span>
+<span>♫</span>
+</div>
+<div class="messagebox">
+<div id="current">Ninguém cantando</div>
+</div>
+</section>
+</div>
 
 <div class="statusbar">
-
-  <span class="online-dot" id="dot"></span>
-
-  <span id="status">
-    Conectando...
-  </span>
-
-  <span>LETIOKÊ Messenger</span>
-
+<span class="online"></span>
+<span id="status">Conectando...</span>
+<span>LETIOKÊ Messenger</span>
+</div>
 </div>
 
-</div>
+<script>
+function fitScreen(){
+const root=document.documentElement;
+const viewport=window.visualViewport;
+const widths=[window.innerWidth,root.clientWidth,viewport?viewport.width:0].filter(n=>n>0);
+const heights=[window.innerHeight,root.clientHeight,viewport?viewport.height:0].filter(n=>n>0);
+const w=Math.floor(Math.min(...widths));
+const h=Math.floor(Math.min(...heights));
+const width=Math.floor(w*0.94);
+const height=Math.floor(h*0.94);
+const main=document.getElementById("mainWindow");
 
-<!-- CONFIRMACAO -->
+main.style.width=width+"px";
+main.style.height=height+"px";
+main.style.left=Math.floor((w-width)/2)+"px";
+main.style.top=Math.floor((h-height)/2)+"px";
 
-<dialog id="confirm">
+const sidebar=document.querySelector("aside");
+const qrSize=Math.max(1,Math.floor(Math.min(sidebar.clientWidth-28,sidebar.clientHeight*0.30,140)));
 
-  <div class="dialog-title">
+root.style.setProperty("--qr-size",qrSize+"px");
 
-    <svg class="smallpixel">
-      <use href="#person"/>
-    </svg>
-
-    LETIOKÊ Messenger
-
-  </div>
-
-  <div class="dialog-content">
-
-    <h3>Retirar música da fila?</h3>
-
-    <p id="question"></p>
-
-    <div class="actions">
-
-      <button
-        id="no"
-        class="xpbutton">
-
-        Não
-
-      </button>
-
-      <button
-        id="yes"
-        class="xpbutton yes">
-
-        Sim, retirar
-
-      </button>
-
-    </div>
-
-  </div>
-
-</dialog>
-
-<script type="module">
-
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-
-import { getAuth, signInAnonymously }
-from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-
-import {
-  getDatabase,
-  ref,
-  push,
-  remove,
-  onValue,
-  serverTimestamp
-}
-from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
-
-/* FIREBASE */
-
-const firebaseConfig = {
-
-  apiKey:"AIzaSyCRoUTiFOsdLwTfpYqpZANxjqryWjHmhRU",
-
-  authDomain:"letioke.firebaseapp.com",
-
-  databaseURL:"https://letioke-default-rtdb.firebaseio.com",
-
-  projectId:"letioke",
-
-  storageBucket:"letioke.firebasestorage.app",
-
-  messagingSenderId:"92981499319",
-
-  appId:"1:92981499319:web:456801e7cb540be00f0432"
-
-};
-
-const app = initializeApp(firebaseConfig);
-
-const auth = getAuth(app);
-
-const db = getDatabase(app);
-
-const queueRef = ref(db,"queue");
-
-const $ = id => document.getElementById(id);
-
-let selected = null;
-
-let ready = false;
-
-let adding = false;
-
-/* RECUPERAR NOME */
-
-try{
-
-  $("name").value =
-    localStorage.getItem("letiokeName") || "";
-
-}catch{}
-
-/* STATUS */
-
-function setStatus(text,connected){
-
-  $("status").textContent = text;
-
-  $("profile-status").textContent =
-    connected ? "(Online)" : "(Offline)";
-
-  $("dot").classList.toggle(
-    "connected",
-    connected
-  );
-
+const sh=document.getElementById("screen").clientHeight;
+root.style.setProperty("--notice-size",Math.max(10,Math.min(30,sh*0.07))+"px");
+root.style.setProperty("--name-size",Math.max(10,Math.min(36,sh*0.09))+"px");
+root.style.setProperty("--song-size",Math.max(9,Math.min(22,sh*0.055))+"px");
+root.style.setProperty("--clock-size",Math.max(12,Math.min(48,sh*0.12))+"px");
 }
 
-function feedback(text){
+window.addEventListener("resize",fitScreen);
+window.addEventListener("orientationchange",()=>setTimeout(fitScreen,200));
+document.addEventListener("fullscreenchange",fitScreen);
+document.addEventListener("webkitfullscreenchange",fitScreen);
 
-  $("feedback").textContent = text;
-
+if(window.visualViewport){
+window.visualViewport.addEventListener("resize",fitScreen);
 }
 
-function contactIcon(){
-
-  const ns = "http://www.w3.org/2000/svg";
-
-  const svg = document.createElementNS(
-    ns,
-    "svg"
-  );
-
-  svg.setAttribute("class","smallpixel");
-
-  const use = document.createElementNS(
-    ns,
-    "use"
-  );
-
-  use.setAttribute("href","#person");
-
-  svg.append(use);
-
-  return svg;
-
-}
-
-/* IDENTIFICAR VIDEO */
-
-function videoId(link){
-
-  try{
-
-    const url = new URL(link);
-
-    let id;
-
-    if(
-      !["https:","http:"].includes(
-        url.protocol
-      )
-    ){
-
-      return null;
-
-    }
-
-    if(url.hostname === "youtu.be"){
-
-      id = url.pathname.split("/")[1];
-
-    }else if(
-
-      [
-        "youtube.com",
-        "www.youtube.com",
-        "m.youtube.com",
-        "music.youtube.com"
-      ].includes(url.hostname)
-
-    ){
-
-      id = url.searchParams.get("v");
-
-      if(
-
-        !id &&
-
-        /^\/(shorts|live|embed)\//.test(
-          url.pathname
-        )
-
-      ){
-
-        id = url.pathname.split("/")[2];
-
-      }
-
-    }
-
-    return /^[a-zA-Z0-9_-]{11}$/.test(
-      id || ""
-    ) ? id : null;
-
-  }catch{
-
-    return null;
-
-  }
-
-}
-
-/* COLAR LINK */
-
-$("paste").onclick = async () => {
-
-  try{
-
-    const copied =
-      await navigator.clipboard.readText();
-
-    const link = copied.trim();
-
-    if(!videoId(link)){
-
-      feedback(
-        "Copie primeiro um link válido do YouTube."
-      );
-
-      return;
-
-    }
-
-    $("link").value = link;
-
-    feedback(
-      "Link colado! Agora entre na fila."
-    );
-
-  }catch{
-
-    $("link").focus();
-
-    feedback(
-      "Toque e segure no campo do link e selecione Colar."
-    );
-
-  }
-
-};
-
-$("link").addEventListener("input",()=>{
-
-  feedback("");
-
-});
-
-/* BUSCAR TITULO */
-
-async function getTitle(id){
-
-  try{
-
-    const url =
-      "https://www.youtube.com/oembed?format=json&url=" +
-
-      encodeURIComponent(
-        "https://www.youtube.com/watch?v=" + id
-      );
-
-    const controller = new AbortController();
-
-    const timeout = setTimeout(
-      ()=>controller.abort(),
-      5000
-    );
-
-    let response;
-
-    try{
-
-      response = await fetch(url,{
-
-        signal:controller.signal
-
-      });
-
-    }finally{
-
-      clearTimeout(timeout);
-
-    }
-
-    if(!response.ok){
-
-      throw new Error();
-
-    }
-
-    const data = await response.json();
-
-    return String(
-      data.title || "Vídeo do YouTube"
-    ).slice(0,250);
-
-  }catch{
-
-    const title = prompt(
-      "Digite o nome da música:"
-    );
-
-    return title?.trim().slice(0,250) || null;
-
-  }
-
-}
-
-/* MOSTRAR FILA */
-
-function renderQueue(snapshot){
-
-  const songs = [];
-
-  snapshot.forEach(child=>{
-
-    songs.push({
-
-      ...child.val(),
-
-      key:child.key
-
-    });
-
-  });
-
-  songs.sort((a,b)=>
-
-    Number(a.createdAt || 0) -
-    Number(b.createdAt || 0) ||
-
-    a.key.localeCompare(b.key)
-
-  );
-
-  $("count").textContent = songs.length;
-
-  $("queue").replaceChildren();
-
-  if(!songs.length){
-
-    const empty = document.createElement("div");
-
-    empty.className = "empty";
-
-    empty.textContent =
-      "Nenhuma música na fila. Seja o primeiro a cantar!";
-
-    $("queue").append(empty);
-
-    return;
-
-  }
-
-  songs.forEach((song,index)=>{
-
-    const item = document.createElement("div");
-
-    item.className = "item";
-
-    const number = document.createElement("span");
-
-    number.className = "number";
-
-    number.textContent = (index+1) + ".";
-
-    const info = document.createElement("div");
-
-    info.className = "info";
-
-    const name = document.createElement("span");
-
-    name.className = "contactname";
-
-    name.textContent = song.name;
-
-    const title = document.createElement("span");
-
-    title.className = "contacttitle";
-
-    title.textContent = song.title;
-
-    info.append(name,title);
-
-    const button = document.createElement("button");
-
-    button.className = "remove";
-
-    button.textContent = "Retirar";
-
-    button.onclick = ()=>{
-
-      selected = song.key;
-
-      $("question").textContent =
-
-        `Deseja retirar "${song.title}", de ${song.name}, da fila?`;
-
-      $("confirm").showModal();
-
-    };
-
-    item.append(
-
-      number,
-
-      contactIcon(),
-
-      info,
-
-      button
-
-    );
-
-    $("queue").append(item);
-
-  });
-
-}
-
-/* CONEXAO */
-
-try{
-
-  await signInAnonymously(auth);
-
-  onValue(queueRef,snapshot=>{
-
-    ready = true;
-
-    setStatus("Online — Conectado",true);
-
-    $("add").disabled = adding;
-
-    renderQueue(snapshot);
-
-  },error=>{
-
-    ready = false;
-
-    setStatus("Erro de acesso ao banco",false);
-
-    $("add").disabled = true;
-
-  });
-
-}catch(error){
-
-  setStatus(
-
-    "Erro de conexão: " + error.code,
-
-    false
-
-  );
-
-}
-
-/* ADICIONAR MUSICA */
-
-$("form").addEventListener(
-
-  "submit",
-
-  async event=>{
-
-    event.preventDefault();
-
-    if(!ready || adding) return;
-
-    const name = $("name").value.trim();
-
-    const id = videoId(
-      $("link").value.trim()
-    );
-
-    if(!name || !id){
-
-      feedback(
-        "Preencha seu nome e um link válido do YouTube."
-      );
-
-      return;
-
-    }
-
-    adding = true;
-
-    $("add").disabled = true;
-
-    $("add-label").textContent =
-      "Adicionando...";
-
-    feedback("");
-
-    try{
-
-      const title = await getTitle(id);
-
-      if(!title) return;
-
-      await push(queueRef,{
-
-        name,
-
-        videoId:id,
-
-        title,
-
-        createdAt:serverTimestamp(),
-
-        uid:auth.currentUser.uid
-
-      });
-
-      try{
-
-        localStorage.setItem(
-          "letiokeName",
-          name
-        );
-
-      }catch{}
-
-      $("link").value = "";
-
-      feedback(
-        "Você entrou na fila! Aguarde sua vez de cantar."
-      );
-
-    }catch(error){
-
-      feedback(
-        "Não foi possível adicionar a música. Tente novamente."
-      );
-
-    }finally{
-
-      adding = false;
-
-      $("add").disabled = !ready;
-
-      $("add-label").textContent =
-        "Entrar na fila";
-
-    }
-
-  }
-
-);
-
-/* RETIRAR MUSICA */
-
-$("no").onclick = ()=>{
-
-  selected = null;
-
-  $("confirm").close();
-
-};
-
-$("yes").onclick = async ()=>{
-
-  if(!selected) return;
-
-  $("yes").disabled = true;
-
-  try{
-
-    await remove(
-
-      ref(db,"queue/" + selected)
-
-    );
-
-    selected = null;
-
-    $("confirm").close();
-
-    feedback("Música retirada da fila.");
-
-  }catch{
-
-    alert(
-      "Não foi possível retirar a música."
-    );
-
-  }finally{
-
-    $("yes").disabled = false;
-
-  }
-
-};
-
+fitScreen();
+setTimeout(fitScreen,500);
+setTimeout(fitScreen,1500);
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {getAuth,signInAnonymously,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {getDatabase,ref,get,onValue,runTransaction} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyCRoUTiFOsdLwTfpYqpZANxjqryWjHmhRU",
+authDomain:"letioke.firebaseapp.com",
+databaseURL:"https://letioke-default-rtdb.firebaseio.com",
+projectId:"letioke",
+storageBucket:"letioke.firebasestorage.app",
+messagingSenderId:"92981499319",
+appId:"1:92981499319:web:456801e7cb540be00f0432"
+};
+
+const app=initializeApp(firebaseConfig,"letioke-admin");
+const auth=getAuth(app);
+const db=getDatabase(app);
+const $=id=>document.getElementById(id);
+
+let songs=[],current=null,player=null;
+let ytReady=false,authorized=false,connected=false,busy=false;
+let transitioning=false,timer=null,loadedKey=null,playingSeen=false;
+let subscriptions=[],signingIn=false;
+
+const TRANSITION_MS=10000;
+
+try{
+new QRCode($("qr"),{
+text:"https://leticiadesterro.github.io/LETIOKE/",
+width:256,
+height:256,
+correctLevel:QRCode.CorrectLevel.M
+});
+fitScreen();
+}catch(e){
+$("qr").textContent="QR indisponível";
+}
+
+function status(text){
+$("status").textContent=text;
+}
+
+function notice(text){
+$("notice").textContent=text;
+$("notice").hidden=!text;
+}
+
+function buttons(){
+const disabled=!authorized||!connected||!ytReady||busy;
+$("start").disabled=disabled;
+$("pause").disabled=disabled;
+$("skip").disabled=disabled;
+}
+
+function sortedQueue(queue){
+return Object.entries(queue||{})
+.map(([key,song])=>({...song,key}))
+.sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0)||a.key.localeCompare(b.key));
+}
+
+function render(){
+$("current").textContent=current?current.title+" — Cantando: "+current.name:"Ninguém cantando";
+$("current").title=$("current").textContent;
+
+const waiting=songs.filter(song=>song.key!==current?.key);
+$("count").textContent=waiting.length;
+$("next").textContent=waiting.length?waiting[0].name+"\n"+waiting[0].title:"Fila vazia";
+$("queue").innerHTML="";
+
+waiting.forEach(song=>{
+const li=document.createElement("li");
+const ns="http://www.w3.org/2000/svg";
+const icon=document.createElementNS(ns,"svg");
+icon.setAttribute("class","smallpixel");
+const use=document.createElementNS(ns,"use");
+use.setAttribute("href","#person");
+icon.append(use);
+
+const info=document.createElement("div");
+info.className="contacttext";
+
+const name=document.createElement("span");
+name.className="contactname";
+name.textContent=song.name;
+
+const title=document.createElement("span");
+title.className="contacttitle";
+title.textContent=song.title;
+
+info.append(name,title);
+li.append(icon,info);
+$("queue").append(li);
+});
+
+fitScreen();
+}
+
+function cancelTransition(){
+if(timer!==null){
+clearInterval(timer);
+timer=null;
+}
+transitioning=false;
+}
+
+function transition(){
+cancelTransition();
+if(!current)return;
+
+transitioning=true;
+const key=current.key;
+const deadline=Date.now()+TRANSITION_MS;
+
+$("notice").hidden=false;
+$("notice").innerHTML=`
+<div class="transition-window">
+<div class="transition-title">LETIOKÊ Messenger</div>
+<div class="transition-content">
+<div class="transition-label">Prepare o microfone!</div>
+<div id="transition-name"></div>
+<div id="transition-song"></div>
+<div id="transition-clock">00:10</div>
+<div class="progress-track">
+<div id="transition-progress"></div>
+</div>
+<div class="transition-footer">Iniciando próxima música...</div>
+</div>
+</div>`;
+
+$("transition-name").textContent=current.name;
+$("transition-song").textContent=current.title;
+
+fitScreen();
+
+function tick(){
+if(!current||current.key!==key){
+cancelTransition();
+return;
+}
+
+const remaining=Math.max(0,deadline-Date.now());
+
+if(remaining===0){
+cancelTransition();
+playCurrent();
+return;
+}
+
+$("transition-clock").textContent="00:"+String(Math.ceil(remaining/1000)).padStart(2,"0");
+$("transition-progress").style.width=(remaining/TRANSITION_MS*100)+"%";
+}
+
+timer=setInterval(tick,100);
+tick();
+}
+
+window.onYouTubeIframeAPIReady=function(){
+player=new YT.Player("video",{
+width:"100%",
+height:"100%",
+playerVars:{
+playsinline:1,
+autoplay:0,
+origin:location.origin
+},
+events:{
+onReady:function(){
+ytReady=true;
+buttons();
+fitScreen();
+if(current)notice("Toque em Iniciar");
+},
+onStateChange:function(event){
+if(busy||transitioning)return;
+
+if(event.data===YT.PlayerState.PLAYING){
+playingSeen=true;
+notice("");
+status("Reproduzindo");
+fitScreen();
+}
+
+if(event.data===YT.PlayerState.ENDED){
+if(playingSeen&&current&&loadedKey===current.key){
+advance(true);
+}
+}
+},
+onAutoplayBlocked:function(){
+if(busy||transitioning)return;
+notice("Toque em Iniciar");
+status("Reprodução automática bloqueada.");
+},
+onError:function(){
+if(busy||transitioning)return;
+notice("Vídeo indisponível");
+status("Use Pular para avançar.");
+}
+}
+});
+};
+
+const ytScript=document.createElement("script");
+ytScript.src="https://www.youtube.com/iframe_api";
+document.head.append(ytScript);
+
+function playCurrent(){
+if(!current||!ytReady)return;
+
+cancelTransition();
+notice("");
+
+try{
+if(loadedKey!==current.key){
+loadedKey=current.key;
+playingSeen=false;
+player.loadVideoById({
+videoId:current.videoId,
+startSeconds:0
+});
+}else{
+player.playVideo();
+}
+fitScreen();
+}catch(e){
+status("Erro de reprodução: "+e.message);
+}
+}
+
+async function advance(withTransition){
+if(busy||!authorized||!connected||!ytReady)return;
+
+busy=true;
+cancelTransition();
+playingSeen=false;
+loadedKey=null;
+buttons();
+
+notice("Carregando próxima música...");
+status("Atualizando fila...");
+
+try{
+const snapshot=await get(ref(db));
+const expectedKey=snapshot.child("current/key").val()||null;
+
+const result=await runTransaction(ref(db),root=>{
+if(root===null)return;
+
+const actualKey=root.current?.key||null;
+if(actualKey!==expectedKey)return;
+
+const waiting=sortedQueue(root.queue);
+
+if(waiting.length===0){
+delete root.current;
+return root;
+}
+
+const next=waiting[0];
+root.current={...next};
+delete root.queue[next.key];
+
+if(Object.keys(root.queue).length===0){
+delete root.queue;
+}
+
+return root;
+},{applyLocally:false});
+
+if(!result.committed){
+throw new Error("A fila mudou. Toque novamente.");
+}
+
+current=result.snapshot.child("current").val();
+songs=sortedQueue(result.snapshot.child("queue").val());
+
+try{player.stopVideo();}catch(e){}
+
+render();
+busy=false;
+buttons();
+
+if(!current){
+notice("LETIOKÊ Messenger\n\nO palco é seu!\n\nEscaneie o QR Code para cantar");
+status("Online — Fila vazia");
+return;
+}
+
+status("Próxima música: "+current.title);
+
+if(withTransition){
+transition();
+}else{
+playCurrent();
+}
+
+}catch(e){
+status("Erro ao avançar: "+e.message);
+notice("Não foi possível avançar.\nToque em Pular.");
+}finally{
+busy=false;
+buttons();
+}
+}
+
+setInterval(()=>{
+if(!ytReady||!current||!playingSeen||busy||transitioning||loadedKey!==current.key)return;
+
+try{
+if(player.getPlayerState()===YT.PlayerState.ENDED){
+advance(true);
+}
+}catch(e){}
+},500);
+
+$("start").onclick=()=>{
+if(current){
+playCurrent();
+}else{
+advance(false);
+}
+};
+
+$("pause").onclick=()=>{
+cancelTransition();
+if(player&&ytReady){
+player.pauseVideo();
+status("Pausado");
+}
+};
+
+$("skip").onclick=()=>advance(true);
+
+$("full").onclick=async()=>{
+try{
+if(document.fullscreenElement){
+await document.exitFullscreen();
+}else if(document.webkitFullscreenElement){
+document.webkitExitFullscreen();
+}else if(document.documentElement.requestFullscreen){
+await document.documentElement.requestFullscreen();
+}else if(document.documentElement.webkitRequestFullscreen){
+document.documentElement.webkitRequestFullscreen();
+}else{
+status("Tela cheia indisponível.");
+}
+}catch(e){
+status("Tela cheia indisponível.");
+}
+
+setTimeout(fitScreen,200);
+setTimeout(fitScreen,800);
+};
+
+onAuthStateChanged(auth,async user=>{
+subscriptions.forEach(unsubscribe=>unsubscribe());
+subscriptions=[];
+authorized=!!user;
+connected=false;
+buttons();
+
+if(!user){
+status("Conectando automaticamente...");
+
+if(signingIn)return;
+signingIn=true;
+
+try{
+await signInAnonymously(auth);
+}catch(e){
+status("Erro de conexão: "+e.code);
+notice("Não foi possível conectar.\nRecarregue a página.");
+}finally{
+signingIn=false;
+}
+
+return;
+}
+
+subscriptions.push(onValue(ref(db,".info/connected"),snapshot=>{
+connected=snapshot.val()===true;
+buttons();
+status(connected?"Online — Conectado":"Offline — Sem conexão");
+}));
+
+subscriptions.push(onValue(ref(db),snapshot=>{
+const root=snapshot.val()||{};
+const previousKey=current?.key||null;
+
+current=root.current||null;
+songs=sortedQueue(root.queue);
+
+render();
+
+if(busy)return;
+
+if(!current){
+cancelTransition();
+playingSeen=false;
+loadedKey=null;
+
+if(ytReady){
+try{player.stopVideo();}catch(e){}
+}
+
+notice("LETIOKÊ Messenger\n\nO palco é seu!\n\nEscaneie o QR Code para cantar");
+
+}else if(previousKey!==current.key&&!transitioning){
+notice("Toque em Iniciar");
+}
+
+},error=>{
+authorized=false;
+buttons();
+status("Erro de sincronização: "+error.message);
+}));
+});
+</script>
 </body>
 </html>
