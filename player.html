@@ -1,18 +1,822 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LETIOKÊ — Projeção</title><style>*{box-sizing:border-box}body{margin:0;background:#151019;color:white;font:16px system-ui}main{padding:16px;border:3px solid #ed72bb;min-height:100dvh}header{display:flex;justify-content:space-between;align-items:center}h1{margin:0 0 12px;color:#ed72bb} .layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(180px,1fr);gap:16px}.screen{position:relative;aspect-ratio:16/9;background:#000;display:grid;place-items:center}#video{width:100%;height:100%;position:absolute;inset:0}#notice{position:absolute;inset:0;background:#151019;display:grid;place-content:center;text-align:center;padding:20px;font-size:clamp(20px,4vw,48px);white-space:pre-line;pointer-events:none}#notice[hidden]{display:none}aside{background:#29202e;padding:14px;border-radius:12px;overflow-wrap:anywhere}#next{background:#ed72bb;color:#161016;padding:12px;border-radius:8px;font-size:1.25em;white-space:pre-line}#queue{max-height:32vh;overflow:auto;padding-left:25px}li{margin:12px 0}small{display:block;color:#ccc}#qr{background:white;padding:8px;width:128px;height:128px;margin:12px auto}#qr img,#qr canvas{width:112px;height:112px}button,input{font:inherit;padding:10px;border-radius:8px;border:0;margin:3px}button{cursor:pointer;background:#ed72bb;color:#171017}button:disabled{opacity:.4}#controls{display:flex;flex-wrap:wrap;align-items:center}#current{font-size:clamp(18px,2.5vw,32px);margin:10px 0}#status{color:#ccc}#login{margin:10px 0} @media(max-width:650px){.layout{grid-template-columns:1fr}#queue{max-height:180px}} </style></head><body><main><header><h1>LETIOKÊ</h1><button id="full">Tela cheia</button></header><div class="layout"><section><div class="screen"><div id="video"></div><div id="notice">Escolha uma música</div></div><div id="current">Ninguém cantando</div><div id="controls"><button id="start" disabled>Iniciar / continuar</button><button id="pause" disabled>Pausar</button><button id="skip" disabled>Pular</button></div><form id="login"><input id="email" type="email" placeholder="E-mail administrador" required><input id="password" type="password" placeholder="Senha" required><button>Entrar</button></form><p id="status" role="status">Conectando...</p></section><aside><small>PRÓXIMO A CANTAR</small><div id="next">Fila vazia</div><h3>Fila de espera</h3><ol id="queue" start="2"></ol><div id="qr"></div><p style="text-align:center">Escaneie para cantar</p></aside></div></main><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script type="module">
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import {getAuth,signInWithEmailAndPassword,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import {getDatabase,ref,onValue,runTransaction,set} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
-const app=initializeApp({apiKey:'AIzaSyCRoUTiFOsdLwTfpYqpZANxjqryWjHmhRU',authDomain:'letioke.firebaseapp.com',databaseURL:'https://letioke-default-rtdb.firebaseio.com',projectId:'letioke',appId:'1:92981499319:web:456801e7cb540be00f0432'});
-const auth=getAuth(app),db=getDatabase(app),$=id=>document.getElementById(id);let songs=[],current=null,player,ytReady=false,enabled=false,busy=false,timer=null,loadedKey=null,connected=false;
-try{new QRCode($('qr'),{text:new URL('./',location.href).href,width:112,height:112});}catch{ $('qr').textContent='QR indisponível'; }
-function status(t){$('status').textContent=t}function buttons(){for(const id of ['start','pause','skip'])$(id).disabled=!enabled||!ytReady||!connected||busy;}
-function render(){const waiting=songs.filter(s=>s.key!==current?.key);$('next').textContent=waiting.length?waiting[0].name+'\n'+waiting[0].title:'Fila vazia';$('queue').replaceChildren();for(const s of waiting.slice(1)){const li=document.createElement('li');li.textContent=s.name;const sm=document.createElement('small');sm.textContent=s.title;li.append(sm);$('queue').append(li)}$('current').textContent=current?current.name+' — '+current.title:'Ninguém cantando';}
-function notice(t){$('notice').textContent=t;$('notice').hidden=!t}
-window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('video',{width:'100%',height:'100%',playerVars:{playsinline:1,origin:location.origin},events:{onReady:()=>{ytReady=true;buttons();if(current)notice('Toque em Iniciar / continuar');},onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING)notice('');if(e.data===YT.PlayerState.ENDED&&current&&loadedKey===current.key)advance(true);},onError:()=>{status('Vídeo indisponível. Use Pular.');notice('Vídeo indisponível');},onAutoplayBlocked:()=>{status('Safari bloqueou a reprodução automática. Toque em Iniciar / continuar.');notice('Toque em Iniciar / continuar');}}});};const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';document.head.append(script);
-function play(){if(!current||!ytReady)return;notice('');if(loadedKey!==current.key){loadedKey=current.key;player.loadVideoById(current.videoId);}else player.playVideo();}
-function cancelTimer(){if(timer!==null){clearInterval(timer);timer=null;}}
-async function advance(wait){if(busy||!enabled||!connected)return;cancelTimer();busy=true;buttons();try{if(ytReady)player.stopVideo();const old=current?.key||null;const result=await runTransaction(ref(db),root=>{root=root||{};if((root.current?.key||null)!==old)return;const q=Object.entries(root.queue||{}).sort((a,b)=>a[1].createdAt-b[1].createdAt||a[0].localeCompare(b[0]));if(!q.length){delete root.current;return root;}const [key,s]=q[0];root.current={...s,key};delete root.queue[key];return root;},{applyLocally:false});if(!result.committed){status('Fila alterada. Tente novamente.');return;}current=result.snapshot.child('current').val();loadedKey=null;render();if(!current){notice('O palco é seu!\nEscaneie o QR Code');return;}if(!wait){play();return;}let n=15;notice('Prepare-se!\n'+current.name+'\n'+n);timer=setInterval(()=>{n--;if(n<=0){cancelTimer();play();}else notice('Prepare-se!\n'+current.name+'\n'+n);},1000);}catch(e){status('Erro ao avançar: '+e.message);}finally{busy=false;buttons();}}
-$('start').onclick=()=>{cancelTimer();if(current)play();else advance(false)};$('pause').onclick=()=>{cancelTimer();if(ytReady)player.pauseVideo();};$('skip').onclick=()=>advance(true);$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{status('Tela cheia indisponível. Use o iPad na horizontal.');}};
-$('login').onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$('email').value,$('password').value);$('password').value='';}catch(e){status('Falha no login: '+e.code)}};
-onAuthStateChanged(auth,user=>{if(!user||user.isAnonymous){status('Entre como administrador.');return;}enabled=true;$('login').hidden=true;onValue(ref(db,'.info/connected'),s=>{connected=s.val()===true;buttons();status(connected?'Conectado':'Sem conexão');});onValue(ref(db,'queue'),s=>{songs=[];s.forEach(c=>songs.push({key:c.key,...c.val()}));songs.sort((a,b)=>a.createdAt-b.createdAt||a.key.localeCompare(b.key));render();},e=>status(e.message));onValue(ref(db,'current'),s=>{current=s.val();render();if(!current&&!busy){cancelTimer();notice('O palco é seu!\nEscaneie o QR Code');}else if(current&&loadedKey!==current.key&&!busy&&timer===null)notice('Toque em Iniciar / continuar');},e=>status(e.message));});
-</script></body></html>
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LETIOKÊ — Projeção</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  background:#151019;
+  color:white;
+  font:16px system-ui;
+}
+
+main{
+  padding:16px;
+  border:3px solid #ed72bb;
+  min-height:100dvh;
+}
+
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+h1{
+  margin:0 0 12px;
+  color:#ed72bb;
+}
+
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,3fr) minmax(180px,1fr);
+  gap:16px;
+}
+
+.screen{
+  position:relative;
+  aspect-ratio:16/9;
+  background:#000;
+  display:grid;
+  place-items:center;
+}
+
+#video{
+  width:100%;
+  height:100%;
+  position:absolute;
+  inset:0;
+}
+
+#notice{
+  position:absolute;
+  inset:0;
+  background:#151019;
+  display:grid;
+  place-content:center;
+  text-align:center;
+  padding:20px;
+  font-size:clamp(20px,4vw,48px);
+  white-space:pre-line;
+  pointer-events:none;
+}
+
+#notice[hidden]{
+  display:none;
+}
+
+aside{
+  background:#29202e;
+  padding:14px;
+  border-radius:12px;
+  overflow-wrap:anywhere;
+}
+
+#next{
+  background:#ed72bb;
+  color:#161016;
+  padding:12px;
+  border-radius:8px;
+  font-size:1.25em;
+  white-space:pre-line;
+}
+
+#queue{
+  max-height:32vh;
+  overflow:auto;
+  padding-left:25px;
+}
+
+li{
+  margin:12px 0;
+}
+
+small{
+  display:block;
+  color:#ccc;
+}
+
+#qr{
+  background:white;
+  padding:8px;
+  width:128px;
+  height:128px;
+  margin:12px auto;
+}
+
+#qr img,#qr canvas{
+  width:112px;
+  height:112px;
+}
+
+button,input{
+  font:inherit;
+  padding:10px;
+  border-radius:8px;
+  border:0;
+  margin:3px;
+}
+
+button{
+  cursor:pointer;
+  background:#ed72bb;
+  color:#171017;
+}
+
+button:disabled{
+  opacity:.4;
+}
+
+#controls{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+}
+
+#current{
+  font-size:clamp(18px,2.5vw,32px);
+  margin:10px 0;
+}
+
+#status{
+  color:#ccc;
+}
+
+#login{
+  margin:10px 0;
+}
+
+@media(max-width:650px){
+  .layout{
+    grid-template-columns:1fr;
+  }
+  #queue{
+    max-height:180px;
+  }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+  <h1>LETIOKÊ</h1>
+  <button id="full">Tela cheia</button>
+</header>
+
+<div class="layout">
+
+<section>
+
+  <div class="screen">
+    <div id="video"></div>
+    <div id="notice">Escolha uma música</div>
+  </div>
+
+  <div id="current">Ninguém cantando</div>
+
+  <div id="controls">
+    <button id="start" disabled>
+      Iniciar / continuar
+    </button>
+
+    <button id="pause" disabled>
+      Pausar
+    </button>
+
+    <button id="skip" disabled>
+      Pular
+    </button>
+  </div>
+
+  <form id="login">
+    <input id="email" type="email"
+      placeholder="E-mail administrador" required>
+
+    <input id="password" type="password"
+      placeholder="Senha" required>
+
+    <button>Entrar</button>
+  </form>
+
+  <p id="status" role="status">
+    Conectando...
+  </p>
+
+</section>
+
+<aside>
+
+  <small>PRÓXIMO A CANTAR</small>
+
+  <div id="next">Fila vazia</div>
+
+  <h3>Fila de espera</h3>
+
+  <ol id="queue" start="2"></ol>
+
+  <div id="qr"></div>
+
+  <p style="text-align:center">
+    Escaneie para cantar
+  </p>
+
+</aside>
+
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+<script type="module">
+
+import {initializeApp}
+from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged
+}
+from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+
+import {
+  getDatabase,
+  ref,
+  onValue,
+  runTransaction,
+  set
+}
+from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
+
+const app = initializeApp({
+  apiKey:'AIzaSyCRoUTiFOsdLwTfpYqpZANxjqryWjHmhRU',
+  authDomain:'letioke.firebaseapp.com',
+  databaseURL:'https://letioke-default-rtdb.firebaseio.com',
+  projectId:'letioke',
+  appId:'1:92981499319:web:456801e7cb540be00f0432'
+});
+
+const auth = getAuth(app);
+const db = getDatabase(app);
+const $ = id => document.getElementById(id);
+
+let songs = [];
+let current = null;
+let player;
+let ytReady = false;
+let enabled = false;
+let busy = false;
+let timer = null;
+let loadedKey = null;
+let connected = false;
+let playingSeen = false;
+let endingKey = null;
+
+/* QR CODE */
+
+try {
+  new QRCode($('qr'), {
+    text:new URL('./',location.href).href,
+    width:112,
+    height:112
+  });
+} catch {
+  $('qr').textContent = 'QR indisponível';
+}
+
+/* INTERFACE */
+
+function status(t){
+  $('status').textContent = t;
+}
+
+function buttons(){
+  for(const id of ['start','pause','skip']){
+    $(id).disabled =
+      !enabled || !ytReady || !connected || busy;
+  }
+}
+
+function render(){
+
+  const waiting = songs.filter(
+    s => s.key !== current?.key
+  );
+
+  $('next').textContent = waiting.length
+    ? waiting[0].name + '\n' + waiting[0].title
+    : 'Fila vazia';
+
+  $('queue').replaceChildren();
+
+  for(const s of waiting.slice(1)){
+
+    const li = document.createElement('li');
+    li.textContent = s.name;
+
+    const sm = document.createElement('small');
+    sm.textContent = s.title;
+
+    li.append(sm);
+    $('queue').append(li);
+
+  }
+
+  $('current').textContent = current
+    ? current.name + ' — ' + current.title
+    : 'Ninguém cantando';
+
+}
+
+function notice(t){
+  $('notice').textContent = t;
+  $('notice').hidden = !t;
+}
+
+/* PLAYER DO YOUTUBE */
+
+window.onYouTubeIframeAPIReady = () => {
+
+  player = new YT.Player('video',{
+
+    width:'100%',
+    height:'100%',
+
+    playerVars:{
+      playsinline:1,
+      origin:location.origin
+    },
+
+    events:{
+
+      onReady:() => {
+
+        ytReady = true;
+        buttons();
+
+        if(current){
+          notice('Toque em Iniciar / continuar');
+        }
+
+      },
+
+      onStateChange:e => {
+
+        if(e.data === YT.PlayerState.PLAYING){
+
+          playingSeen = true;
+          notice('');
+
+        }
+
+        if(e.data === YT.PlayerState.ENDED){
+
+          finishVideo();
+
+        }
+
+      },
+
+      onError:() => {
+
+        status('Vídeo indisponível. Use Pular.');
+        notice('Vídeo indisponível');
+
+      },
+
+      onAutoplayBlocked:() => {
+
+        status(
+          'Safari bloqueou a reprodução automática. Toque em Iniciar / continuar.'
+        );
+
+        notice('Toque em Iniciar / continuar');
+
+      }
+
+    }
+
+  });
+
+};
+
+const script = document.createElement('script');
+
+script.src = 'https://www.youtube.com/iframe_api';
+
+document.head.append(script);
+
+/* REPRODUÇÃO */
+
+function play(){
+
+  if(!current || !ytReady) return;
+
+  notice('');
+
+  if(loadedKey !== current.key){
+
+    loadedKey = current.key;
+    playingSeen = false;
+    endingKey = null;
+
+    player.loadVideoById(current.videoId);
+
+  } else {
+
+    player.playVideo();
+
+  }
+
+}
+
+function cancelTimer(){
+
+  if(timer !== null){
+
+    clearInterval(timer);
+    timer = null;
+
+  }
+
+}
+
+/* DETECTAR FINAL DO VÍDEO */
+
+function finishVideo(){
+
+  if(
+    !current ||
+    loadedKey !== current.key ||
+    busy ||
+    timer !== null ||
+    endingKey === current.key
+  ) return;
+
+  endingKey = current.key;
+
+  advance(true).finally(() => {
+
+    endingKey = null;
+
+  });
+
+}
+
+/* VERIFICAÇÃO ADICIONAL DO TÉRMINO */
+
+setInterval(() => {
+
+  if(
+    !ytReady ||
+    !playingSeen ||
+    !current ||
+    busy ||
+    timer !== null ||
+    loadedKey !== current.key
+  ) return;
+
+  try {
+
+    const state = player.getPlayerState();
+    const duration = player.getDuration();
+    const time = player.getCurrentTime();
+
+    if(
+      state === 0 ||
+      (
+        state === 2 &&
+        duration > 0 &&
+        time >= duration - 0.3
+      )
+    ){
+
+      finishVideo();
+
+    }
+
+  } catch {}
+
+},1000);
+
+/* AVANÇAR FILA */
+
+async function advance(wait){
+
+  if(busy || !enabled || !connected) return;
+
+  cancelTimer();
+
+  busy = true;
+  buttons();
+
+  try {
+
+    const old = current?.key || null;
+
+    const result = await runTransaction(
+
+      ref(db),
+
+      root => {
+
+        root = root || {};
+
+        if((root.current?.key || null) !== old){
+          return;
+        }
+
+        const q = Object.entries(
+          root.queue || {}
+        ).sort((a,b) =>
+
+          a[1].createdAt - b[1].createdAt ||
+          a[0].localeCompare(b[0])
+
+        );
+
+        if(!q.length){
+
+          delete root.current;
+          return root;
+
+        }
+
+        const [key,s] = q[0];
+
+        root.current = {...s,key};
+
+        delete root.queue[key];
+
+        return root;
+
+      },
+
+      {applyLocally:false}
+
+    );
+
+    if(!result.committed){
+
+      status('Fila alterada. Tente novamente.');
+      return;
+
+    }
+
+    if(ytReady){
+
+      player.stopVideo();
+
+    }
+
+    current = result.snapshot.child('current').val();
+
+    loadedKey = null;
+    playingSeen = false;
+
+    render();
+    status('Conectado');
+
+    if(!current){
+
+      notice(
+        'O palco é seu!\nEscaneie o QR Code'
+      );
+
+      return;
+
+    }
+
+    if(!wait){
+
+      play();
+      return;
+
+    }
+
+    /* TRANSIÇÃO DE 15 SEGUNDOS */
+
+    let n = 15;
+
+    notice(
+      'Prepare-se!\n' +
+      current.name +
+      '\n' + n
+    );
+
+    timer = setInterval(() => {
+
+      n--;
+
+      if(n <= 0){
+
+        cancelTimer();
+        play();
+
+      } else {
+
+        notice(
+          'Prepare-se!\n' +
+          current.name +
+          '\n' + n
+        );
+
+      }
+
+    },1000);
+
+  } catch(e){
+
+    status('Erro ao avançar: ' + e.message);
+
+    notice(
+      'Não foi possível avançar. Toque em Pular.'
+    );
+
+  } finally {
+
+    busy = false;
+    buttons();
+
+  }
+
+}
+
+/* CONTROLES MANUAIS */
+
+$('start').onclick = () => {
+
+  cancelTimer();
+
+  if(current){
+
+    play();
+
+  } else {
+
+    advance(false);
+
+  }
+
+};
+
+$('pause').onclick = () => {
+
+  cancelTimer();
+
+  if(ytReady){
+
+    player.pauseVideo();
+
+  }
+
+};
+
+$('skip').onclick = () => {
+
+  advance(true);
+
+};
+
+$('full').onclick = async () => {
+
+  try {
+
+    if(document.fullscreenElement){
+
+      await document.exitFullscreen();
+
+    } else {
+
+      await document.documentElement.requestFullscreen();
+
+    }
+
+  } catch {
+
+    status(
+      'Tela cheia indisponível. Use o iPad na horizontal.'
+    );
+
+  }
+
+};
+
+/* LOGIN ADMINISTRATIVO */
+
+$('login').onsubmit = async e => {
+
+  e.preventDefault();
+
+  try {
+
+    await signInWithEmailAndPassword(
+      auth,
+      $('email').value,
+      $('password').value
+    );
+
+    $('password').value = '';
+
+  } catch(e){
+
+    status('Falha no login: ' + e.code);
+
+  }
+
+};
+
+/* SINCRONIZAÇÃO FIREBASE */
+
+onAuthStateChanged(auth,user => {
+
+  if(
+    !user ||
+    user.uid !== 'YvCbYko6UrTfaSzjQspMtrFwsVE2'
+  ){
+
+    status('Entre como administrador.');
+    return;
+
+  }
+
+  enabled = true;
+
+  $('login').hidden = true;
+
+  onValue(ref(db,'.info/connected'),s => {
+
+    connected = s.val() === true;
+
+    buttons();
+
+    status(
+      connected ? 'Conectado' : 'Sem conexão'
+    );
+
+  });
+
+  onValue(ref(db,'queue'),s => {
+
+    songs = [];
+
+    s.forEach(c => {
+
+      songs.push({
+        key:c.key,
+        ...c.val()
+      });
+
+    });
+
+    songs.sort((a,b) =>
+
+      a.createdAt - b.createdAt ||
+      a.key.localeCompare(b.key)
+
+    );
+
+    render();
+
+  },e => status(e.message));
+
+  onValue(ref(db,'current'),s => {
+
+    current = s.val();
+
+    render();
+
+    if(!current && !busy){
+
+      cancelTimer();
+
+      notice(
+        'O palco é seu!\nEscaneie o QR Code'
+      );
+
+    } else if(
+      current &&
+      loadedKey !== current.key &&
+      !busy &&
+      timer === null
+    ){
+
+      notice('Toque em Iniciar / continuar');
+
+    }
+
+  },e => status(e.message));
+
+});
+
+</script>
+</body>
+</html>
