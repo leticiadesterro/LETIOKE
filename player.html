@@ -1,9 +1,9 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LETIOKÊ — Projeção</title>
 
 <style>
@@ -13,24 +13,25 @@ body{
   margin:0;
   background:#151019;
   color:white;
-  font:16px system-ui;
+  font-family:system-ui,sans-serif;
 }
 
 main{
+  min-height:100dvh;
   padding:16px;
   border:3px solid #ed72bb;
-  min-height:100dvh;
 }
 
 header{
   display:flex;
   justify-content:space-between;
   align-items:center;
+  margin-bottom:12px;
 }
 
 h1{
-  margin:0 0 12px;
   color:#ed72bb;
+  margin:0;
 }
 
 .layout{
@@ -42,28 +43,28 @@ h1{
 .screen{
   position:relative;
   aspect-ratio:16/9;
-  background:#000;
-  display:grid;
-  place-items:center;
+  background:black;
 }
 
 #video{
-  width:100%;
-  height:100%;
   position:absolute;
   inset:0;
+  width:100%;
+  height:100%;
 }
 
 #notice{
   position:absolute;
   inset:0;
-  background:#151019;
-  display:grid;
-  place-content:center;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
   text-align:center;
+  background:#151019;
   padding:20px;
-  font-size:clamp(20px,4vw,48px);
   white-space:pre-line;
+  font-size:clamp(22px,4vw,48px);
   pointer-events:none;
 }
 
@@ -73,28 +74,29 @@ h1{
 
 aside{
   background:#29202e;
-  padding:14px;
   border-radius:12px;
+  padding:14px;
   overflow-wrap:anywhere;
 }
 
 #next{
   background:#ed72bb;
-  color:#161016;
+  color:#151019;
   padding:12px;
   border-radius:8px;
-  font-size:1.25em;
+  font-size:20px;
   white-space:pre-line;
 }
 
 #queue{
-  max-height:32vh;
+  padding-left:24px;
+  max-height:35vh;
   overflow:auto;
-  padding-left:25px;
 }
 
 li{
-  margin:12px 0;
+  padding:8px 0;
+  border-bottom:1px solid #49364e;
 }
 
 small{
@@ -107,7 +109,7 @@ small{
   padding:8px;
   width:128px;
   height:128px;
-  margin:12px auto;
+  margin:15px auto;
 }
 
 #qr img,#qr canvas{
@@ -118,52 +120,49 @@ small{
 button,input{
   font:inherit;
   padding:10px;
-  border-radius:8px;
   border:0;
-  margin:3px;
+  border-radius:8px;
+  margin:4px;
 }
 
 button{
-  cursor:pointer;
   background:#ed72bb;
-  color:#171017;
+  color:#151019;
+  cursor:pointer;
 }
 
 button:disabled{
   opacity:.4;
 }
 
-#controls{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-}
-
 #current{
-  font-size:clamp(18px,2.5vw,32px);
-  margin:10px 0;
+  font-size:24px;
+  margin:12px 0;
 }
 
 #status{
   color:#ccc;
+  font-size:14px;
 }
 
 #login{
-  margin:10px 0;
+  margin-top:15px;
+}
+
+#count{
+  color:#ed72bb;
 }
 
 @media(max-width:650px){
   .layout{
     grid-template-columns:1fr;
   }
-  #queue{
-    max-height:180px;
-  }
 }
 </style>
 </head>
 
 <body>
+
 <main>
 
 <header>
@@ -177,12 +176,13 @@ button:disabled{
 
   <div class="screen">
     <div id="video"></div>
-    <div id="notice">Escolha uma música</div>
+    <div id="notice">Aguardando músicas</div>
   </div>
 
   <div id="current">Ninguém cantando</div>
 
   <div id="controls">
+
     <button id="start" disabled>
       Iniciar / continuar
     </button>
@@ -194,21 +194,30 @@ button:disabled{
     <button id="skip" disabled>
       Pular
     </button>
+
   </div>
 
   <form id="login">
-    <input id="email" type="email"
-      placeholder="E-mail administrador" required>
 
-    <input id="password" type="password"
-      placeholder="Senha" required>
+    <input
+      id="email"
+      type="email"
+      placeholder="E-mail administrador"
+      required
+    >
+
+    <input
+      id="password"
+      type="password"
+      placeholder="Senha"
+      required
+    >
 
     <button>Entrar</button>
+
   </form>
 
-  <p id="status" role="status">
-    Conectando...
-  </p>
+  <p id="status">Conectando...</p>
 
 </section>
 
@@ -218,9 +227,9 @@ button:disabled{
 
   <div id="next">Fila vazia</div>
 
-  <h3>Fila de espera</h3>
+  <h3>Fila de espera (<span id="count">0</span>)</h3>
 
-  <ol id="queue" start="2"></ol>
+  <ol id="queue"></ol>
 
   <div id="qr"></div>
 
@@ -231,174 +240,368 @@ button:disabled{
 </aside>
 
 </div>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 
 <script type="module">
 
-import {initializeApp}
-from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import {
+  initializeApp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 
 import {
   getAuth,
   signInWithEmailAndPassword,
   onAuthStateChanged
-}
-from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 import {
   getDatabase,
   ref,
+  get,
   onValue,
-  runTransaction,
-  set
-}
-from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
+  runTransaction
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
-const app = initializeApp({
-  apiKey:'AIzaSyCRoUTiFOsdLwTfpYqpZANxjqryWjHmhRU',
-  authDomain:'letioke.firebaseapp.com',
-  databaseURL:'https://letioke-default-rtdb.firebaseio.com',
-  projectId:'letioke',
-  appId:'1:92981499319:web:456801e7cb540be00f0432'
-});
+/* FIREBASE */
+
+const firebaseConfig = {
+
+  apiKey:"AIzaSyCRoUTiFOsdLwTfpYqpZANxjqryWjHmhRU",
+
+  authDomain:"letioke.firebaseapp.com",
+
+  databaseURL:"https://letioke-default-rtdb.firebaseio.com",
+
+  projectId:"letioke",
+
+  storageBucket:"letioke.firebasestorage.app",
+
+  messagingSenderId:"92981499319",
+
+  appId:"1:92981499319:web:456801e7cb540be00f0432"
+
+};
+
+const app = initializeApp(
+  firebaseConfig,
+  "letioke-admin"
+);
 
 const auth = getAuth(app);
 const db = getDatabase(app);
+
+const ADMIN_UID =
+  "YvCbYko6UrTfaSzjQspMtrFwsVE2";
+
 const $ = id => document.getElementById(id);
 
 let songs = [];
 let current = null;
-let player;
+let player = null;
+
 let ytReady = false;
-let enabled = false;
+let authorized = false;
+let connected = false;
 let busy = false;
+let transitioning = false;
+
 let timer = null;
 let loadedKey = null;
-let connected = false;
 let playingSeen = false;
-let endingKey = null;
+let subscriptions = [];
 
 /* QR CODE */
 
-try {
-  new QRCode($('qr'), {
-    text:new URL('./',location.href).href,
+try{
+
+  new QRCode($("qr"),{
+
+    text:"https://leticiadesterro.github.io/LETIOKE/",
+
     width:112,
+
     height:112
+
   });
-} catch {
-  $('qr').textContent = 'QR indisponível';
+
+}catch(e){
+
+  $("qr").textContent = "QR indisponível";
+
 }
 
 /* INTERFACE */
 
-function status(t){
-  $('status').textContent = t;
+function status(text){
+
+  $("status").textContent = text;
+
+}
+
+function notice(text){
+
+  $("notice").textContent = text;
+
+  $("notice").hidden = !text;
+
 }
 
 function buttons(){
-  for(const id of ['start','pause','skip']){
-    $(id).disabled =
-      !enabled || !ytReady || !connected || busy;
-  }
+
+  const disabled =
+    !authorized ||
+    !connected ||
+    !ytReady ||
+    busy;
+
+  $("start").disabled = disabled;
+  $("pause").disabled = disabled;
+  $("skip").disabled = disabled;
+
+}
+
+function sortedQueue(queue){
+
+  return Object.entries(queue || {})
+
+    .map(([key,song])=>({
+      ...song,
+      key
+    }))
+
+    .sort((a,b)=>
+
+      Number(a.createdAt || 0) -
+      Number(b.createdAt || 0) ||
+
+      a.key.localeCompare(b.key)
+
+    );
+
 }
 
 function render(){
 
+  $("current").textContent = current
+
+    ? current.name + " — " + current.title
+
+    : "Ninguém cantando";
+
   const waiting = songs.filter(
-    s => s.key !== current?.key
+    song => song.key !== current?.key
   );
 
-  $('next').textContent = waiting.length
-    ? waiting[0].name + '\n' + waiting[0].title
-    : 'Fila vazia';
+  $("count").textContent = waiting.length;
 
-  $('queue').replaceChildren();
+  $("next").textContent = waiting.length
 
-  for(const s of waiting.slice(1)){
+    ? waiting[0].name +
+      "\n" +
+      waiting[0].title
 
-    const li = document.createElement('li');
-    li.textContent = s.name;
+    : "Fila vazia";
 
-    const sm = document.createElement('small');
-    sm.textContent = s.title;
+  $("queue").replaceChildren();
 
-    li.append(sm);
-    $('queue').append(li);
+  waiting.forEach((song,index)=>{
+
+    const li = document.createElement("li");
+
+    const name = document.createElement("strong");
+
+    name.textContent = song.name;
+
+    const title = document.createElement("small");
+
+    title.textContent = song.title;
+
+    li.append(name,title);
+
+    if(index === 0){
+
+      const label = document.createElement("small");
+
+      label.textContent = "Próximo a cantar";
+
+      li.append(label);
+
+    }
+
+    $("queue").append(li);
+
+  });
+
+}
+
+/* CONTAGEM REGRESSIVA */
+
+function cancelTransition(){
+
+  if(timer !== null){
+
+    clearInterval(timer);
+
+    timer = null;
 
   }
 
-  $('current').textContent = current
-    ? current.name + ' — ' + current.title
-    : 'Ninguém cantando';
+  transitioning = false;
 
 }
 
-function notice(t){
-  $('notice').textContent = t;
-  $('notice').hidden = !t;
+function transition(){
+
+  cancelTransition();
+
+  if(!current) return;
+
+  transitioning = true;
+
+  const key = current.key;
+
+  const deadline = Date.now() + 15000;
+
+  function tick(){
+
+    if(!current || current.key !== key){
+
+      cancelTransition();
+
+      return;
+
+    }
+
+    const seconds = Math.max(
+
+      0,
+
+      Math.ceil((deadline-Date.now())/1000)
+
+    );
+
+    if(seconds === 0){
+
+      cancelTransition();
+
+      playCurrent();
+
+      return;
+
+    }
+
+    notice(
+
+      "PRÓXIMO A CANTAR\n\n" +
+
+      current.name +
+
+      "\n\n" +
+
+      current.title +
+
+      "\n\n" +
+
+      "00:" +
+
+      String(seconds).padStart(2,"0")
+
+    );
+
+  }
+
+  tick();
+
+  timer = setInterval(tick,200);
+
 }
 
-/* PLAYER DO YOUTUBE */
+/* PLAYER YOUTUBE */
 
-window.onYouTubeIframeAPIReady = () => {
+window.onYouTubeIframeAPIReady = function(){
 
-  player = new YT.Player('video',{
+  player = new YT.Player("video",{
 
-    width:'100%',
-    height:'100%',
+    width:"100%",
+
+    height:"100%",
 
     playerVars:{
+
       playsinline:1,
+
+      autoplay:0,
+
       origin:location.origin
+
     },
 
     events:{
 
-      onReady:() => {
+      onReady:function(){
 
         ytReady = true;
+
         buttons();
 
         if(current){
-          notice('Toque em Iniciar / continuar');
+
+          notice("Toque em Iniciar / continuar");
+
         }
 
       },
 
-      onStateChange:e => {
+      onStateChange:function(event){
 
-        if(e.data === YT.PlayerState.PLAYING){
+        if(busy || transitioning) return;
+
+        if(event.data === YT.PlayerState.PLAYING){
 
           playingSeen = true;
-          notice('');
+
+          notice("");
+
+          status("Reproduzindo");
 
         }
 
-        if(e.data === YT.PlayerState.ENDED){
+        if(event.data === YT.PlayerState.ENDED){
 
-          finishVideo();
+          if(
+            playingSeen &&
+            current &&
+            loadedKey === current.key
+          ){
+
+            advance(true);
+
+          }
 
         }
 
       },
 
-      onError:() => {
+      onAutoplayBlocked:function(){
 
-        status('Vídeo indisponível. Use Pular.');
-        notice('Vídeo indisponível');
+        if(busy || transitioning) return;
+
+        notice("Toque em Iniciar / continuar");
+
+        status("Safari bloqueou a reprodução automática.");
 
       },
 
-      onAutoplayBlocked:() => {
+      onError:function(){
 
-        status(
-          'Safari bloqueou a reprodução automática. Toque em Iniciar / continuar.'
-        );
+        if(busy || transitioning) return;
 
-        notice('Toque em Iniciar / continuar');
+        notice("Vídeo indisponível");
+
+        status("Use Pular para avançar.");
 
       }
 
@@ -408,119 +611,94 @@ window.onYouTubeIframeAPIReady = () => {
 
 };
 
-const script = document.createElement('script');
+const ytScript = document.createElement("script");
 
-script.src = 'https://www.youtube.com/iframe_api';
+ytScript.src = "https://www.youtube.com/iframe_api";
 
-document.head.append(script);
+document.head.append(ytScript);
 
-/* REPRODUÇÃO */
+/* REPRODUZIR */
 
-function play(){
+function playCurrent(){
 
   if(!current || !ytReady) return;
 
-  notice('');
+  cancelTransition();
 
-  if(loadedKey !== current.key){
+  notice("");
 
-    loadedKey = current.key;
-    playingSeen = false;
-    endingKey = null;
+  try{
 
-    player.loadVideoById(current.videoId);
+    if(loadedKey !== current.key){
 
-  } else {
+      loadedKey = current.key;
 
-    player.playVideo();
+      playingSeen = false;
 
-  }
+      player.loadVideoById({
 
-}
+        videoId:current.videoId,
 
-function cancelTimer(){
+        startSeconds:0
 
-  if(timer !== null){
+      });
 
-    clearInterval(timer);
-    timer = null;
+    }else{
 
-  }
-
-}
-
-/* DETECTAR FINAL DO VÍDEO */
-
-function finishVideo(){
-
-  if(
-    !current ||
-    loadedKey !== current.key ||
-    busy ||
-    timer !== null ||
-    endingKey === current.key
-  ) return;
-
-  endingKey = current.key;
-
-  advance(true).finally(() => {
-
-    endingKey = null;
-
-  });
-
-}
-
-/* VERIFICAÇÃO ADICIONAL DO TÉRMINO */
-
-setInterval(() => {
-
-  if(
-    !ytReady ||
-    !playingSeen ||
-    !current ||
-    busy ||
-    timer !== null ||
-    loadedKey !== current.key
-  ) return;
-
-  try {
-
-    const state = player.getPlayerState();
-    const duration = player.getDuration();
-    const time = player.getCurrentTime();
-
-    if(
-      state === 0 ||
-      (
-        state === 2 &&
-        duration > 0 &&
-        time >= duration - 0.3
-      )
-    ){
-
-      finishVideo();
+      player.playVideo();
 
     }
 
-  } catch {}
+  }catch(e){
 
-},1000);
+    status("Erro de reprodução: " + e.message);
 
-/* AVANÇAR FILA */
+  }
 
-async function advance(wait){
+}
 
-  if(busy || !enabled || !connected) return;
+/* AVANÇAR MÚSICA */
 
-  cancelTimer();
+async function advance(withTransition){
+
+  if(
+    busy ||
+    !authorized ||
+    !connected ||
+    !ytReady
+  ) return;
 
   busy = true;
+
+  cancelTransition();
+
+  playingSeen = false;
+
+  loadedKey = null;
+
   buttons();
 
-  try {
+  notice("Carregando próxima música...");
 
-    const old = current?.key || null;
+  status("Atualizando fila...");
+
+  try{
+
+    /*
+      Busca o estado completo antes da transação.
+      Isso evita depender apenas do cache local.
+    */
+
+    const snapshot = await get(ref(db));
+
+    const expectedKey =
+      snapshot.child("current/key").val() || null;
+
+    /*
+      Atualiza current e queue juntos.
+      A próxima música sai da fila e passa a ser
+      a música atual em uma única operação.
+    */
 
     const result = await runTransaction(
 
@@ -528,33 +706,42 @@ async function advance(wait){
 
       root => {
 
-        root = root || {};
+        if(root === null){
 
-        if((root.current?.key || null) !== old){
           return;
+
         }
 
-        const q = Object.entries(
-          root.queue || {}
-        ).sort((a,b) =>
+        const actualKey =
+          root.current?.key || null;
 
-          a[1].createdAt - b[1].createdAt ||
-          a[0].localeCompare(b[0])
+        if(actualKey !== expectedKey){
 
-        );
+          return;
 
-        if(!q.length){
+        }
+
+        const waiting = sortedQueue(root.queue);
+
+        if(waiting.length === 0){
 
           delete root.current;
+
           return root;
 
         }
 
-        const [key,s] = q[0];
+        const next = waiting[0];
 
-        root.current = {...s,key};
+        root.current = {...next};
 
-        delete root.queue[key];
+        delete root.queue[next.key];
+
+        if(Object.keys(root.queue).length === 0){
+
+          delete root.queue;
+
+        }
 
         return root;
 
@@ -566,101 +753,118 @@ async function advance(wait){
 
     if(!result.committed){
 
-      status('Fila alterada. Tente novamente.');
-      return;
+      throw new Error(
+
+        "A fila mudou durante a operação. Toque novamente."
+
+      );
 
     }
 
-    if(ytReady){
+    /*
+      Usa o resultado confirmado pelo Firebase.
+    */
+
+    current = result.snapshot.child("current").val();
+
+    songs = sortedQueue(
+
+      result.snapshot.child("queue").val()
+
+    );
+
+    try{
 
       player.stopVideo();
 
-    }
-
-    current = result.snapshot.child('current').val();
-
-    loadedKey = null;
-    playingSeen = false;
+    }catch(e){}
 
     render();
-    status('Conectado');
+
+    busy = false;
+
+    buttons();
 
     if(!current){
 
       notice(
-        'O palco é seu!\nEscaneie o QR Code'
+
+        "O PALCO É SEU!\n\n" +
+
+        "Escaneie o QR Code para cantar"
+
       );
 
+      status("Fila vazia");
+
       return;
 
     }
 
-    if(!wait){
+    status("Próxima música selecionada: " + current.title);
 
-      play();
-      return;
+    if(withTransition){
+
+      transition();
+
+    }else{
+
+      playCurrent();
 
     }
 
-    /* TRANSIÇÃO DE 15 SEGUNDOS */
+  }catch(e){
 
-    let n = 15;
+    status("Erro ao avançar: " + e.message);
 
-    notice(
-      'Prepare-se!\n' +
-      current.name +
-      '\n' + n
-    );
+    notice("Não foi possível avançar.\nToque em Pular.");
 
-    timer = setInterval(() => {
-
-      n--;
-
-      if(n <= 0){
-
-        cancelTimer();
-        play();
-
-      } else {
-
-        notice(
-          'Prepare-se!\n' +
-          current.name +
-          '\n' + n
-        );
-
-      }
-
-    },1000);
-
-  } catch(e){
-
-    status('Erro ao avançar: ' + e.message);
-
-    notice(
-      'Não foi possível avançar. Toque em Pular.'
-    );
-
-  } finally {
+  }finally{
 
     busy = false;
+
     buttons();
 
   }
 
 }
 
-/* CONTROLES MANUAIS */
+/* DETECÇÃO ADICIONAL DO FINAL */
 
-$('start').onclick = () => {
+setInterval(()=>{
 
-  cancelTimer();
+  if(
+    !ytReady ||
+    !current ||
+    !playingSeen ||
+    busy ||
+    transitioning ||
+    loadedKey !== current.key
+  ) return;
+
+  try{
+
+    const state = player.getPlayerState();
+
+    if(state === YT.PlayerState.ENDED){
+
+      advance(true);
+
+    }
+
+  }catch(e){}
+
+},500);
+
+/* BOTÕES */
+
+$("start").onclick = function(){
 
   if(current){
 
-    play();
+    playCurrent();
 
-  } else {
+  }else{
 
     advance(false);
 
@@ -668,155 +872,208 @@ $('start').onclick = () => {
 
 };
 
-$('pause').onclick = () => {
+$("pause").onclick = function(){
 
-  cancelTimer();
+  cancelTransition();
 
-  if(ytReady){
+  if(player && ytReady){
 
     player.pauseVideo();
+
+    status("Pausado");
 
   }
 
 };
 
-$('skip').onclick = () => {
+$("skip").onclick = function(){
 
   advance(true);
 
 };
 
-$('full').onclick = async () => {
+$("full").onclick = async function(){
 
-  try {
+  try{
 
     if(document.fullscreenElement){
 
       await document.exitFullscreen();
 
-    } else {
+    }else{
 
       await document.documentElement.requestFullscreen();
 
     }
 
-  } catch {
+  }catch(e){
 
-    status(
-      'Tela cheia indisponível. Use o iPad na horizontal.'
-    );
+    status("Use o iPad na horizontal.");
 
   }
 
 };
 
-/* LOGIN ADMINISTRATIVO */
+/* LOGIN */
 
-$('login').onsubmit = async e => {
+$("login").onsubmit = async function(event){
 
-  e.preventDefault();
+  event.preventDefault();
 
-  try {
+  try{
 
     await signInWithEmailAndPassword(
+
       auth,
-      $('email').value,
-      $('password').value
+
+      $("email").value,
+
+      $("password").value
+
     );
 
-    $('password').value = '';
+    $("password").value = "";
 
-  } catch(e){
+  }catch(e){
 
-    status('Falha no login: ' + e.code);
+    status("Erro de login: " + e.code);
 
   }
 
 };
 
-/* SINCRONIZAÇÃO FIREBASE */
+/* SINCRONIZAÇÃO */
 
-onAuthStateChanged(auth,user => {
+onAuthStateChanged(auth,user=>{
 
-  if(
-    !user ||
-    user.uid !== 'YvCbYko6UrTfaSzjQspMtrFwsVE2'
-  ){
+  subscriptions.forEach(unsubscribe=>unsubscribe());
 
-    status('Entre como administrador.');
+  subscriptions = [];
+
+  authorized = user?.uid === ADMIN_UID;
+
+  connected = false;
+
+  buttons();
+
+  if(!authorized){
+
+    $("login").hidden = false;
+
+    status("Entre como administrador.");
+
     return;
 
   }
 
-  enabled = true;
+  $("login").hidden = true;
 
-  $('login').hidden = true;
+  subscriptions.push(
 
-  onValue(ref(db,'.info/connected'),s => {
+    onValue(
 
-    connected = s.val() === true;
+      ref(db,".info/connected"),
 
-    buttons();
+      snapshot=>{
 
-    status(
-      connected ? 'Conectado' : 'Sem conexão'
-    );
+        connected = snapshot.val() === true;
 
-  });
+        buttons();
 
-  onValue(ref(db,'queue'),s => {
+        status(
 
-    songs = [];
+          connected
 
-    s.forEach(c => {
+            ? "Conectado"
 
-      songs.push({
-        key:c.key,
-        ...c.val()
-      });
+            : "Sem conexão"
 
-    });
+        );
 
-    songs.sort((a,b) =>
+      }
 
-      a.createdAt - b.createdAt ||
-      a.key.localeCompare(b.key)
+    )
 
-    );
+  );
 
-    render();
+  /*
+    Um único observador mantém a música atual
+    e a fila sincronizadas.
+  */
 
-  },e => status(e.message));
+  subscriptions.push(
 
-  onValue(ref(db,'current'),s => {
+    onValue(
 
-    current = s.val();
+      ref(db),
 
-    render();
+      snapshot=>{
 
-    if(!current && !busy){
+        const root = snapshot.val() || {};
 
-      cancelTimer();
+        const previousKey = current?.key || null;
 
-      notice(
-        'O palco é seu!\nEscaneie o QR Code'
-      );
+        current = root.current || null;
 
-    } else if(
-      current &&
-      loadedKey !== current.key &&
-      !busy &&
-      timer === null
-    ){
+        songs = sortedQueue(root.queue);
 
-      notice('Toque em Iniciar / continuar');
+        render();
 
-    }
+        if(busy) return;
 
-  },e => status(e.message));
+        if(!current){
+
+          cancelTransition();
+
+          playingSeen = false;
+
+          loadedKey = null;
+
+          if(ytReady){
+
+            try{
+
+              player.stopVideo();
+
+            }catch(e){}
+
+          }
+
+          notice(
+
+            "O PALCO É SEU!\n\n" +
+
+            "Escaneie o QR Code para cantar"
+
+          );
+
+        }else if(
+
+          previousKey !== current.key &&
+
+          !transitioning
+
+        ){
+
+          notice("Toque em Iniciar / continuar");
+
+        }
+
+      },
+
+      error=>{
+
+        status("Erro de sincronização: " + error.message);
+
+      }
+
+    )
+
+  );
 
 });
 
 </script>
+
 </body>
 </html>
