@@ -1,1 +1,396 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teste de karaokê</title><style>body{font:18px system-ui;background:#171717;color:white;margin:24px auto;padding:0 16px;max-width:900px}form{display:flex;gap:8px;flex-wrap:wrap}input,button{font:inherit;padding:12px;border-radius:8px;border:1px solid #888}input{flex:1;min-width:180px}button{cursor:pointer}iframe{width:100%;aspect-ratio:16/9;border:0;margin-top:20px}#msg{color:#ddd}</style></head><body><h1>Teste de karaokê</h1><form id="form"><input id="url" type="url" required placeholder="Cole o link do YouTube" aria-label="Link do YouTube"><button>Carregar vídeo</button></form><p id="msg" role="status">Cole um link e depois toque no play do vídeo.</p><div id="video"></div><script>document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();const msg=document.getElementById('msg');let id;try{const u=new URL(document.getElementById('url').value.trim());if(!['https:','http:'].includes(u.protocol))throw Error();if(u.hostname==='youtu.be')id=u.pathname.split('/')[1];else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'].includes(u.hostname))id=u.searchParams.get('v')||(/^\/(shorts|live|embed)\//.test(u.pathname)?u.pathname.split('/')[2]:null);if(!/^[\w-]{11}$/.test(id||''))throw Error();}catch{msg.textContent='Link inválido. Copie um link de vídeo do YouTube.';return;}const frame=document.createElement('iframe');frame.src='https://www.youtube.com/embed/'+id+'?playsinline=1';frame.title='Vídeo de karaokê';frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';document.getElementById('video').replaceChildren(frame);msg.textContent='Toque no play do vídeo. Se ele não permitir incorporação, teste outro link.';});</script></body></html>
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LETIOKÊ</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  background: #151515;
+  color: white;
+  font-family: Arial, sans-serif;
+  max-width: 600px;
+  margin: auto;
+  padding: 24px;
+}
+
+h1 {
+  text-align: center;
+  font-size: 36px;
+}
+
+input, button {
+  font-size: 16px;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+input {
+  width: 100%;
+  margin-bottom: 12px;
+  border: 1px solid #555;
+  background: #252525;
+  color: white;
+}
+
+button {
+  border: none;
+  cursor: pointer;
+}
+
+.add {
+  width: 100%;
+  background: #ed72bb;
+  color: #111;
+  font-weight: bold;
+}
+
+.youtube {
+  display: block;
+  text-align: center;
+  color: #ed72bb;
+  margin: 20px 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #252525;
+  padding: 16px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+}
+
+.info {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.remove {
+  background: #42242a;
+  color: white;
+}
+
+small {
+  color: #aaa;
+}
+
+#status {
+  text-align: center;
+  color: #aaa;
+}
+
+dialog {
+  width: 90%;
+  max-width: 380px;
+  border: 1px solid #555;
+  border-radius: 16px;
+  background: #252525;
+  color: white;
+  padding: 24px;
+}
+
+dialog::backdrop {
+  background: #000a;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.actions button {
+  flex: 1;
+}
+
+.yes {
+  background: #b52b42;
+  color: white;
+}
+</style>
+</head>
+
+<body>
+
+<h1>LETIOKÊ</h1>
+
+<p id="status">Conectando...</p>
+
+<form id="form">
+
+  <input id="name"
+    placeholder="Seu nome ou nome do grupo"
+    maxlength="60" required>
+
+  <input id="link"
+    type="url"
+    placeholder="Cole o link do YouTube"
+    maxlength="500" required>
+
+  <button class="add" id="add" disabled>
+    Adicionar à fila
+  </button>
+
+</form>
+
+<a class="youtube"
+href="https://www.youtube.com/results?search_query=karaoke"
+target="_blank" rel="noopener">
+Pesquisar música no YouTube
+</a>
+
+<h2>Fila de músicas</h2>
+
+<div id="queue">Carregando...</div>
+
+<dialog id="confirm">
+  <h3>Retirar música da fila?</h3>
+  <p id="question"></p>
+  <div class="actions">
+    <button id="no">Não</button>
+    <button id="yes" class="yes">Sim, retirar</button>
+  </div>
+</dialog>
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import { getAuth, signInAnonymously }
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import {
+  getDatabase, ref, push,
+  remove, onValue, serverTimestamp
+}
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCRoUTiFOsdLwTfpYqpZANxjqryWjHmhRU",
+  authDomain: "letioke.firebaseapp.com",
+  databaseURL: "https://letioke-default-rtdb.firebaseio.com",
+  projectId: "letioke",
+  storageBucket: "letioke.firebasestorage.app",
+  messagingSenderId: "92981499319",
+  appId: "1:92981499319:web:456801e7cb540be00f0432"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+const queueRef = ref(db, "queue");
+
+const $ = id => document.getElementById(id);
+
+let selected = null;
+
+$("name").value =
+  localStorage.getItem("letiokeName") || "";
+
+function videoId(link) {
+  try {
+    const url = new URL(link);
+    let id;
+
+    if (url.hostname === "youtu.be") {
+      id = url.pathname.split("/")[1];
+    } else if (
+      ["youtube.com", "www.youtube.com",
+       "m.youtube.com", "music.youtube.com"]
+       .includes(url.hostname)
+    ) {
+      id = url.searchParams.get("v");
+
+      if (!id &&
+        /^\/(shorts|live|embed)\//.test(url.pathname)) {
+        id = url.pathname.split("/")[2];
+      }
+    }
+
+    return /^[a-zA-Z0-9_-]{11}$/.test(id || "")
+      ? id : null;
+
+  } catch {
+    return null;
+  }
+}
+
+async function getTitle(id) {
+  try {
+    const url =
+      "https://www.youtube.com/oembed?format=json&url=" +
+      encodeURIComponent(
+        "https://www.youtube.com/watch?v=" + id
+      );
+
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(5000)
+    });
+
+    if (!response.ok) throw new Error();
+
+    const data = await response.json();
+
+    return String(data.title || "Vídeo do YouTube")
+      .slice(0, 250);
+
+  } catch {
+    const title = prompt(
+      "Digite o nome da música:"
+    );
+
+    return title?.trim().slice(0, 250) || null;
+  }
+}
+
+try {
+  await signInAnonymously(auth);
+
+  $("status").textContent = "Conectado";
+
+  onValue(queueRef, snapshot => {
+
+    $("queue").replaceChildren();
+
+    const songs = [];
+
+    snapshot.forEach(child => {
+      songs.push({
+        key: child.key,
+        ...child.val()
+      });
+    });
+
+    songs.sort((a, b) =>
+      (a.createdAt - b.createdAt) ||
+      a.key.localeCompare(b.key)
+    );
+
+    if (!songs.length) {
+      $("queue").textContent =
+        "Nenhuma música na fila.";
+      return;
+    }
+
+    songs.forEach((song, index) => {
+
+      const item = document.createElement("div");
+      item.className = "item";
+
+      const number = document.createElement("span");
+      number.textContent = index + 1;
+
+      const info = document.createElement("div");
+      info.className = "info";
+
+      const title = document.createElement("strong");
+      title.textContent = song.title;
+
+      const name = document.createElement("small");
+      name.textContent = song.name;
+
+      info.append(title, document.createElement("br"), name);
+
+      const button = document.createElement("button");
+      button.className = "remove";
+      button.textContent = "Retirar";
+
+      button.onclick = () => {
+        selected = song.key;
+
+        $("question").textContent =
+          `Deseja retirar "${song.title}", de ${song.name}, da fila?`;
+
+        $("confirm").showModal();
+      };
+
+      item.append(number, info, button);
+      $("queue").append(item);
+
+    });
+
+  }, error => {
+    $("status").textContent =
+      "Erro de acesso ao banco de dados.";
+    $("add").disabled = true;
+  });
+
+  $("add").disabled = false;
+
+} catch (error) {
+  $("status").textContent =
+    "Erro de conexão: " + error.code;
+}
+
+$("form").addEventListener("submit", async event => {
+
+  event.preventDefault();
+
+  const name = $("name").value.trim();
+  const id = videoId($("link").value.trim());
+
+  if (!name || !id) {
+    alert("Preencha o nome e um link válido do YouTube.");
+    return;
+  }
+
+  $("add").disabled = true;
+  $("add").textContent = "Adicionando...";
+
+  try {
+    const title = await getTitle(id);
+
+    if (!title) return;
+
+    await push(queueRef, {
+      name,
+      videoId: id,
+      title,
+      createdAt: serverTimestamp(),
+      uid: auth.currentUser.uid
+    });
+
+    localStorage.setItem("letiokeName", name);
+    $("link").value = "";
+
+  } catch (error) {
+    alert("Não foi possível adicionar a música.");
+  } finally {
+    $("add").disabled = false;
+    $("add").textContent = "Adicionar à fila";
+  }
+
+});
+
+$("no").onclick = () => {
+  selected = null;
+  $("confirm").close();
+};
+
+$("yes").onclick = async () => {
+
+  if (!selected) return;
+
+  $("yes").disabled = true;
+
+  try {
+    await remove(ref(db, "queue/" + selected));
+    selected = null;
+    $("confirm").close();
+  } catch {
+    alert("Não foi possível retirar a música.");
+  } finally {
+    $("yes").disabled = false;
+  }
+
+};
+
+</script>
+</body>
+</html>
