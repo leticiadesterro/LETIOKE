@@ -42,6 +42,30 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.link-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.link-row input {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.paste {
+  background: #393939;
+  color: white;
+  white-space: nowrap;
+  font-weight: bold;
+}
+
 .add {
   width: 100%;
   background: #ed72bb;
@@ -80,9 +104,13 @@ small {
   color: #aaa;
 }
 
-#status {
+#status, #feedback {
   text-align: center;
   color: #aaa;
+}
+
+#feedback {
+  font-size: 14px;
 }
 
 dialog {
@@ -127,16 +155,27 @@ dialog::backdrop {
     placeholder="Seu nome ou nome do grupo"
     maxlength="60" required>
 
-  <input id="link"
-    type="url"
-    placeholder="Cole o link do YouTube"
-    maxlength="500" required>
+  <div class="link-row">
+
+    <input id="link"
+      type="url"
+      placeholder="Link do YouTube"
+      maxlength="500" required>
+
+    <button type="button"
+      class="paste" id="paste">
+      Colar link
+    </button>
+
+  </div>
 
   <button class="add" id="add" disabled>
     Adicionar à fila
   </button>
 
 </form>
+
+<p id="feedback" role="status"></p>
 
 <a class="youtube"
 href="https://www.youtube.com/results?search_query=karaoke"
@@ -151,9 +190,12 @@ Pesquisar música no YouTube
 <dialog id="confirm">
   <h3>Retirar música da fila?</h3>
   <p id="question"></p>
+
   <div class="actions">
     <button id="no">Não</button>
-    <button id="yes" class="yes">Sim, retirar</button>
+    <button id="yes" class="yes">
+      Sim, retirar
+    </button>
   </div>
 </dialog>
 
@@ -189,14 +231,21 @@ const queueRef = ref(db, "queue");
 const $ = id => document.getElementById(id);
 
 let selected = null;
+let ready = false;
 
-$("name").value =
-  localStorage.getItem("letiokeName") || "";
+try {
+  $("name").value =
+    localStorage.getItem("letiokeName") || "";
+} catch {}
 
 function videoId(link) {
   try {
     const url = new URL(link);
     let id;
+
+    if (!["https:", "http:"].includes(url.protocol)) {
+      return null;
+    }
 
     if (url.hostname === "youtu.be") {
       id = url.pathname.split("/")[1];
@@ -220,6 +269,39 @@ function videoId(link) {
     return null;
   }
 }
+
+/* BOTÃO COLAR LINK */
+
+$("paste").onclick = async () => {
+
+  try {
+    const copied = await navigator.clipboard.readText();
+
+    const link = copied.trim();
+
+    if (!videoId(link)) {
+      $("feedback").textContent =
+        "Copie primeiro um link válido do YouTube.";
+      return;
+    }
+
+    $("link").value = link;
+
+    $("feedback").textContent =
+      "Link colado! Agora adicione à fila.";
+
+  } catch {
+    $("link").focus();
+
+    $("feedback").textContent =
+      "Toque e segure no campo do link e selecione Colar.";
+  }
+
+};
+
+$("link").addEventListener("input", () => {
+  $("feedback").textContent = "";
+});
 
 async function getTitle(id) {
   try {
@@ -250,11 +332,16 @@ async function getTitle(id) {
 }
 
 try {
+
   await signInAnonymously(auth);
 
-  $("status").textContent = "Conectado";
-
   onValue(queueRef, snapshot => {
+
+    ready = true;
+
+    $("status").textContent = "Conectado";
+
+    $("add").disabled = false;
 
     $("queue").replaceChildren();
 
@@ -295,19 +382,25 @@ try {
       const name = document.createElement("small");
       name.textContent = song.name;
 
-      info.append(title, document.createElement("br"), name);
+      info.append(
+        title,
+        document.createElement("br"),
+        name
+      );
 
       const button = document.createElement("button");
       button.className = "remove";
       button.textContent = "Retirar";
 
       button.onclick = () => {
+
         selected = song.key;
 
         $("question").textContent =
           `Deseja retirar "${song.title}", de ${song.name}, da fila?`;
 
         $("confirm").showModal();
+
       };
 
       item.append(number, info, button);
@@ -316,21 +409,30 @@ try {
     });
 
   }, error => {
+
+    ready = false;
+
     $("status").textContent =
       "Erro de acesso ao banco de dados.";
+
     $("add").disabled = true;
+
   });
 
-  $("add").disabled = false;
-
 } catch (error) {
+
   $("status").textContent =
     "Erro de conexão: " + error.code;
+
 }
+
+let adding = false;
 
 $("form").addEventListener("submit", async event => {
 
   event.preventDefault();
+
+  if (!ready || adding) return;
 
   const name = $("name").value.trim();
   const id = videoId($("link").value.trim());
@@ -340,10 +442,13 @@ $("form").addEventListener("submit", async event => {
     return;
   }
 
+  adding = true;
+
   $("add").disabled = true;
   $("add").textContent = "Adicionando...";
 
   try {
+
     const title = await getTitle(id);
 
     if (!title) return;
@@ -356,21 +461,35 @@ $("form").addEventListener("submit", async event => {
       uid: auth.currentUser.uid
     });
 
-    localStorage.setItem("letiokeName", name);
+    try {
+      localStorage.setItem("letiokeName", name);
+    } catch {}
+
     $("link").value = "";
 
+    $("feedback").textContent =
+      "Música adicionada à fila!";
+
   } catch (error) {
+
     alert("Não foi possível adicionar a música.");
+
   } finally {
-    $("add").disabled = false;
+
+    adding = false;
+
+    $("add").disabled = !ready;
     $("add").textContent = "Adicionar à fila";
+
   }
 
 });
 
 $("no").onclick = () => {
+
   selected = null;
   $("confirm").close();
+
 };
 
 $("yes").onclick = async () => {
@@ -380,13 +499,20 @@ $("yes").onclick = async () => {
   $("yes").disabled = true;
 
   try {
+
     await remove(ref(db, "queue/" + selected));
+
     selected = null;
     $("confirm").close();
+
   } catch {
+
     alert("Não foi possível retirar a música.");
+
   } finally {
+
     $("yes").disabled = false;
+
   }
 
 };
