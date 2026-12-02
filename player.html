@@ -1,168 +1,540 @@
-/* LETIOKÊ - Layout compacto para projetor */
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LETIOKÊ Messenger</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:#e7a2ce;color:#222;font:11px Tahoma,Verdana,Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+.window{height:100vh;height:100dvh;display:flex;flex-direction:column;border:2px solid #b83889;background:#f8d8eb;overflow:hidden}
+.titlebar{display:flex;align-items:center;gap:6px;padding:3px 6px;background:linear-gradient(#ffbde6,#e969b5,#c74498,#ba3188,#ed8ac5);color:white;font-size:12px;font-weight:bold;flex-shrink:0}
+.spacer{flex:1}
+.windowbutton{width:17px;height:17px;text-align:center;border:1px solid white;border-radius:3px;background:linear-gradient(#f5a9d7,#c23c92)}
+.close{background:#d84262}
+.menubar{display:flex;gap:14px;padding:2px 8px;background:#fff0f8;border-bottom:1px solid #dba6c7;font-size:10px}
+.toolbar{display:flex;gap:8px;padding:2px 6px;background:linear-gradient(#fff5fc,#efb9da);border-bottom:1px solid #ba80a4}
+.tool{display:flex;align-items:center;gap:5px;padding:3px 7px;background:transparent;border:1px solid transparent;color:#432237}
+.tool:hover{border-color:#bd7ca5;background:#fff0f8}
+.tool:disabled{opacity:.45}
+.pixel{width:18px;height:18px;flex-shrink:0;shape-rendering:crispEdges}
+.smallpixel{width:13px;height:13px;flex-shrink:0;shape-rendering:crispEdges}
+.layout{flex:1;min-height:0;display:grid;grid-template-columns:18% minmax(0,1fr);gap:4px;padding:4px}
+aside{min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;padding:4px;background:#fff7fc;border:1px solid #a86d93;overflow:hidden}
+.paneltitle{padding:3px 4px;color:#60234b;font-weight:bold;background:linear-gradient(#fff4fb,#edb0d6);border:1px solid #cc8bb4}
+.nextbox{display:flex;gap:4px;padding:5px;background:#f4c3e1;border:1px solid #d08db7}
+#next{font-weight:bold;white-space:pre-line;overflow-wrap:anywhere;font-size:12px}
+#queue{list-style:none;padding:0;margin:0;flex:1;min-height:0;overflow:auto}
+#queue li{display:flex;gap:4px;padding:4px 2px;border-bottom:1px solid #efd6e5}
+.contacttext{min-width:0;overflow-wrap:anywhere}
+.contactname{display:block;font-weight:bold;font-size:11px}
+.contacttitle{display:block;color:#777;font-size:10px}
+.qrpanel{padding:4px;text-align:center;background:#f8dcec;border:1px solid #c58caf}
+#qr{padding:8px;background:white;width:fit-content;max-width:100%;margin:auto}
+#qr img,#qr canvas{width:min(11vw,20vh,125px)!important;height:auto!important;max-width:100%;image-rendering:pixelated}
+.qrtext{font-weight:bold;color:#54213f;font-size:10px;margin-top:3px}
+.conversation{display:flex;flex-direction:column;min-width:0;min-height:0;gap:3px}
+.recipient{padding:2px 6px;border:1px solid #bd7ca5;background:#fff7fc;font-size:10px}
+.screen{position:relative;flex:1;min-height:0;background:black;overflow:hidden}
+#video{position:absolute;inset:0;width:100%;height:100%;border:0}
+#notice{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;background:linear-gradient(145deg,#fff3fb,#f4badc,#e48cbd);color:#8a205f;font-size:clamp(16px,2.5vw,30px);font-weight:bold;pointer-events:none}
+#notice[hidden]{display:none}
+.transition-window{width:85%;max-width:650px;max-height:96%;background:#fff2fa;border:2px solid #b54b8c;border-radius:4px;overflow:hidden;white-space:normal}
+.transition-title{padding:5px 9px;text-align:left;color:white;font-size:13px;background:linear-gradient(#f9b1dd,#d75ba8,#b52d83)}
+.transition-content{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px}
+.transition-label{font-size:16px;color:#71334f}
+#transition-name{font-size:clamp(18px,3vw,36px);overflow-wrap:anywhere;max-width:100%}
+#transition-song{font-size:clamp(12px,2vw,22px);color:#333;overflow-wrap:anywhere;max-width:100%}
+#transition-clock{font-size:clamp(25px,5vw,48px)}
+.progress-track{width:85%;height:16px;padding:2px;background:white;border:2px inset #c48aaf}
+#transition-progress{width:100%;height:100%;background:repeating-linear-gradient(90deg,#d354a0 0px,#e987c3 9px,#d354a0 13px,#fff2fa 13px,#fff2fa 16px)}
+.transition-footer{font-size:12px;color:#79526b}
+.formatbar{display:flex;gap:10px;align-items:center;padding:1px 6px;background:linear-gradient(#fff0f9,#efb5d8);border:1px solid #c28aaf}
+.fontletter{font:bold 13px Georgia;color:#512577}
+.messagebox{padding:4px 7px;background:white;border:2px inset #c58caf;min-width:0}
+#current{font-size:clamp(11px,1.3vw,18px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statusbar{display:flex;align-items:center;gap:5px;padding:2px 6px;background:#f4c6e1;color:#53364a;font-size:9px}
+.online{width:7px;height:7px;background:#42ad36;border:1px solid #247a22}
+#status{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:500px){.formatbar{display:none}.nextbox .pixel{display:none}}
+</style>
+</head>
+<body>
 
-.window {
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-    border-width: 2px;
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0">
+<symbol id="person" viewBox="0 0 16 16">
+<path fill="#205820" d="M5 1h6v1h2v6h-2v2h3v2h1v4H1v-4h1v-2h3V8H3V2h2z"/>
+<path fill="#90e663" d="M5 2h6v1h1v4h-2v2H6V7H4V3h1z"/>
+<path fill="#46ad32" d="M4 10h8v2h2v3H2v-3h2z"/>
+</symbol>
+<symbol id="playicon" viewBox="0 0 16 16">
+<path fill="#285f25" d="M3 1L15 8 3 15Z"/>
+<path fill="#6edb4b" d="M4 3L12 8 4 13Z"/>
+</symbol>
+<symbol id="pauseicon" viewBox="0 0 16 16">
+<path fill="#8c6320" d="M2 2h5v12H2zM9 2h5v12H9z"/>
+<path fill="#ffdb68" d="M3 3h3v10H3zM10 3h3v10h-3z"/>
+</symbol>
+<symbol id="skipicon" viewBox="0 0 16 16">
+<path fill="#46ad32" d="M1 2L11 8 1 14ZM12 2h3v12h-3z"/>
+</symbol>
+<symbol id="screenicon" viewBox="0 0 16 16">
+<path fill="#555" d="M0 1h16v11H0zM6 12h4v2h3v2H3v-2h3z"/>
+<path fill="#8ed7ef" d="M1 2h14v8H1z"/>
+</symbol>
+</svg>
+
+<div class="window">
+
+<div class="titlebar">
+<svg class="smallpixel"><use href="#person"/></svg>
+LETIOKÊ Messenger
+<div class="spacer"></div>
+<span class="windowbutton">_</span>
+<span class="windowbutton">□</span>
+<span class="windowbutton close">×</span>
+</div>
+
+<div class="menubar">
+<span>Arquivo</span>
+<span>Contatos</span>
+<span>Ações</span>
+<span>Ferramentas</span>
+<span>Ajuda</span>
+</div>
+
+<div class="toolbar">
+<button class="tool" id="start" disabled><svg class="pixel"><use href="#playicon"/></svg>Iniciar</button>
+<button class="tool" id="pause" disabled><svg class="pixel"><use href="#pauseicon"/></svg>Pausar</button>
+<button class="tool" id="skip" disabled><svg class="pixel"><use href="#skipicon"/></svg>Pular</button>
+<button class="tool" id="full"><svg class="pixel"><use href="#screenicon"/></svg>Tela cheia</button>
+</div>
+
+<div class="layout">
+<aside>
+<div class="paneltitle">Próximo a cantar</div>
+<div class="nextbox">
+<svg class="pixel"><use href="#person"/></svg>
+<div id="next">Fila vazia</div>
+</div>
+<div class="paneltitle">Fila de espera (<span id="count">0</span>)</div>
+<ul id="queue"></ul>
+<div class="qrpanel">
+<div id="qr"></div>
+<div class="qrtext">Escaneie para cantar</div>
+</div>
+</aside>
+
+<section class="conversation">
+<div class="recipient">Para: Todos os contatos (Online)</div>
+<div class="screen">
+<div id="video"></div>
+<div id="notice">Aguardando músicas...</div>
+</div>
+<div class="formatbar">
+<span class="fontletter">A</span>
+<span>☺</span>
+<span>♫</span>
+</div>
+<div class="messagebox">
+<div id="current">Ninguém cantando</div>
+</div>
+</section>
+</div>
+
+<div class="statusbar">
+<span class="online"></span>
+<span id="status">Conectando...</span>
+<span>LETIOKÊ Messenger</span>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {getAuth,signInAnonymously,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {getDatabase,ref,get,onValue,runTransaction} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyCRoUTiFOsdLwTfpYqpZANxjqryWjHmhRU",
+authDomain:"letioke.firebaseapp.com",
+databaseURL:"https://letioke-default-rtdb.firebaseio.com",
+projectId:"letioke",
+storageBucket:"letioke.firebasestorage.app",
+messagingSenderId:"92981499319",
+appId:"1:92981499319:web:456801e7cb540be00f0432"
+};
+
+const app=initializeApp(firebaseConfig,"letioke-admin");
+const auth=getAuth(app);
+const db=getDatabase(app);
+const $=id=>document.getElementById(id);
+
+let songs=[],current=null,player=null;
+let ytReady=false,authorized=false,connected=false,busy=false;
+let transitioning=false,timer=null,loadedKey=null,playingSeen=false;
+let subscriptions=[],signingIn=false;
+
+const TRANSITION_MS=10000;
+
+try{
+new QRCode($("qr"),{
+text:"https://leticiadesterro.github.io/LETIOKE/",
+width:256,
+height:256,
+correctLevel:QRCode.CorrectLevel.M
+});
+}catch(e){
+$("qr").textContent="QR indisponível";
 }
 
-.titlebar {
-    min-height: 24px;
-    padding: 2px 6px;
-    font-size: 12px;
+function status(text){
+$("status").textContent=text;
 }
 
-.windowbutton {
-    width: 18px;
-    height: 18px;
-    font-size: 13px;
+function notice(text){
+$("notice").textContent=text;
+$("notice").hidden=!text;
 }
 
-.menubar {
-    padding: 3px 8px;
-    gap: 14px;
-    font-size: 10px;
+function buttons(){
+const disabled=!authorized||!connected||!ytReady||busy;
+$("start").disabled=disabled;
+$("pause").disabled=disabled;
+$("skip").disabled=disabled;
 }
 
-.toolbar {
-    padding: 3px 8px;
-    gap: 8px;
+function sortedQueue(queue){
+return Object.entries(queue||{})
+.map(([key,song])=>({...song,key}))
+.sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0)||a.key.localeCompare(b.key));
 }
 
-.tool {
-    flex-direction: row;
-    min-width: 0;
-    padding: 3px 8px;
-    gap: 5px;
-    font-size: 10px;
+function render(){
+$("current").textContent=current
+?current.title+" — Cantando: "+current.name
+:"Ninguém cantando";
+
+$("current").title=$("current").textContent;
+
+const waiting=songs.filter(song=>song.key!==current?.key);
+$("count").textContent=waiting.length;
+$("next").textContent=waiting.length
+?waiting[0].name+"\n"+waiting[0].title
+:"Fila vazia";
+
+$("queue").replaceChildren();
+
+waiting.forEach(song=>{
+const li=document.createElement("li");
+const ns="http://www.w3.org/2000/svg";
+const icon=document.createElementNS(ns,"svg");
+icon.setAttribute("class","smallpixel");
+const use=document.createElementNS(ns,"use");
+use.setAttribute("href","#person");
+icon.append(use);
+
+const info=document.createElement("div");
+info.className="contacttext";
+const name=document.createElement("span");
+name.className="contactname";
+name.textContent=song.name;
+const title=document.createElement("span");
+title.className="contacttitle";
+title.textContent=song.title;
+info.append(name,title);
+li.append(icon,info);
+$("queue").append(li);
+});
 }
 
-.pixel {
-    width: 19px;
-    height: 19px;
+function cancelTransition(){
+if(timer!==null){
+clearInterval(timer);
+timer=null;
+}
+transitioning=false;
 }
 
-.smallpixel {
-    width: 14px;
-    height: 14px;
+function transition(){
+cancelTransition();
+if(!current)return;
+transitioning=true;
+
+const key=current.key;
+const deadline=Date.now()+TRANSITION_MS;
+
+$("notice").hidden=false;
+$("notice").innerHTML=`
+<div class="transition-window">
+<div class="transition-title">LETIOKÊ Messenger</div>
+<div class="transition-content">
+<div class="transition-label">Prepare o microfone!</div>
+<div id="transition-name"></div>
+<div id="transition-song"></div>
+<div id="transition-clock">00:10</div>
+<div class="progress-track"><div id="transition-progress"></div></div>
+<div class="transition-footer">Iniciando próxima música...</div>
+</div>
+</div>`;
+
+$("transition-name").textContent=current.name;
+$("transition-song").textContent=current.title;
+
+function tick(){
+if(!current||current.key!==key){
+cancelTransition();
+return;
+}
+const remaining=Math.max(0,deadline-Date.now());
+
+if(remaining===0){
+cancelTransition();
+playCurrent();
+return;
 }
 
-.layout {
-    grid-template-columns: 18% minmax(0, 1fr);
-    padding: 4px;
-    gap: 4px;
+$("transition-clock").textContent="00:"+String(Math.ceil(remaining/1000)).padStart(2,"0");
+$("transition-progress").style.width=(remaining/TRANSITION_MS*100)+"%";
 }
 
-aside {
-    padding: 4px;
-    gap: 4px;
+timer=setInterval(tick,100);
+tick();
 }
 
-.paneltitle {
-    padding: 3px 4px;
-    font-size: 10px;
+window.onYouTubeIframeAPIReady=function(){
+player=new YT.Player("video",{
+width:"100%",
+height:"100%",
+playerVars:{
+playsinline:1,
+autoplay:0,
+origin:location.origin
+},
+events:{
+onReady:function(){
+ytReady=true;
+buttons();
+if(current)notice("Toque em Iniciar");
+},
+onStateChange:function(event){
+if(busy||transitioning)return;
+if(event.data===YT.PlayerState.PLAYING){
+playingSeen=true;
+notice("");
+status("Reproduzindo");
+}
+if(event.data===YT.PlayerState.ENDED){
+if(playingSeen&&current&&loadedKey===current.key)advance(true);
+}
+},
+onAutoplayBlocked:function(){
+if(busy||transitioning)return;
+notice("Toque em Iniciar");
+status("Reprodução automática bloqueada.");
+},
+onError:function(){
+if(busy||transitioning)return;
+notice("Vídeo indisponível");
+status("Use Pular para avançar.");
+}
+}
+});
+};
+
+const ytScript=document.createElement("script");
+ytScript.src="https://www.youtube.com/iframe_api";
+document.head.append(ytScript);
+
+function playCurrent(){
+if(!current||!ytReady)return;
+cancelTransition();
+notice("");
+try{
+if(loadedKey!==current.key){
+loadedKey=current.key;
+playingSeen=false;
+player.loadVideoById({
+videoId:current.videoId,
+startSeconds:0
+});
+}else{
+player.playVideo();
+}
+}catch(e){
+status("Erro de reprodução: "+e.message);
+}
 }
 
-.nextbox {
-    min-height: 0;
-    padding: 5px;
+async function advance(withTransition){
+if(busy||!authorized||!connected||!ytReady)return;
+
+busy=true;
+cancelTransition();
+playingSeen=false;
+loadedKey=null;
+buttons();
+notice("Carregando próxima música...");
+status("Atualizando fila...");
+
+try{
+const snapshot=await get(ref(db));
+const expectedKey=snapshot.child("current/key").val()||null;
+
+const result=await runTransaction(ref(db),root=>{
+if(root===null)return;
+const actualKey=root.current?.key||null;
+if(actualKey!==expectedKey)return;
+
+const waiting=sortedQueue(root.queue);
+
+if(waiting.length===0){
+delete root.current;
+return root;
 }
 
-#next {
-    font-size: 12px;
-    line-height: 1.3;
+const next=waiting[0];
+root.current={...next};
+delete root.queue[next.key];
+
+if(Object.keys(root.queue).length===0)delete root.queue;
+return root;
+},{applyLocally:false});
+
+if(!result.committed){
+throw new Error("A fila mudou. Toque novamente.");
 }
 
-#queue li {
-    padding: 4px 2px;
-    gap: 4px;
+current=result.snapshot.child("current").val();
+songs=sortedQueue(result.snapshot.child("queue").val());
+
+try{player.stopVideo();}catch(e){}
+
+render();
+busy=false;
+buttons();
+
+if(!current){
+notice("LETIOKÊ Messenger\n\nO palco é seu!\n\nEscaneie o QR Code para cantar");
+status("Online — Fila vazia");
+return;
 }
 
-.contactname {
-    font-size: 11px;
+status("Próxima música: "+current.title);
+
+if(withTransition)transition();
+else playCurrent();
+
+}catch(e){
+status("Erro ao avançar: "+e.message);
+notice("Não foi possível avançar.\nToque em Pular.");
+}finally{
+busy=false;
+buttons();
+}
 }
 
-.contacttitle {
-    font-size: 10px;
-    margin-top: 2px;
+setInterval(()=>{
+if(!ytReady||!current||!playingSeen||busy||transitioning||loadedKey!==current.key)return;
+try{
+if(player.getPlayerState()===YT.PlayerState.ENDED)advance(true);
+}catch(e){}
+},500);
+
+$("start").onclick=()=>{
+if(current)playCurrent();
+else advance(false);
+};
+
+$("pause").onclick=()=>{
+cancelTransition();
+if(player&&ytReady){
+player.pauseVideo();
+status("Pausado");
+}
+};
+
+$("skip").onclick=()=>advance(true);
+
+$("full").onclick=async()=>{
+try{
+if(document.fullscreenElement){
+await document.exitFullscreen();
+}else if(document.webkitFullscreenElement){
+document.webkitExitFullscreen();
+}else if(document.documentElement.requestFullscreen){
+await document.documentElement.requestFullscreen();
+}else if(document.documentElement.webkitRequestFullscreen){
+document.documentElement.webkitRequestFullscreen();
+}else{
+status("Tela cheia indisponível.");
+}
+}catch(e){
+status("Tela cheia indisponível.");
+}
+};
+
+onAuthStateChanged(auth,async user=>{
+subscriptions.forEach(unsubscribe=>unsubscribe());
+subscriptions=[];
+authorized=!!user;
+connected=false;
+buttons();
+
+if(!user){
+status("Conectando automaticamente...");
+if(signingIn)return;
+signingIn=true;
+try{
+await signInAnonymously(auth);
+}catch(e){
+status("Erro de conexão: "+e.code);
+notice("Não foi possível conectar.\nRecarregue a página.");
+}finally{
+signingIn=false;
+}
+return;
 }
 
-.qrpanel {
-    padding: 4px;
+subscriptions.push(onValue(ref(db,".info/connected"),snapshot=>{
+connected=snapshot.val()===true;
+buttons();
+status(connected?"Online — Conectado":"Offline — Sem conexão");
+}));
+
+subscriptions.push(onValue(ref(db),snapshot=>{
+const root=snapshot.val()||{};
+const previousKey=current?.key||null;
+current=root.current||null;
+songs=sortedQueue(root.queue);
+render();
+
+if(busy)return;
+
+if(!current){
+cancelTransition();
+playingSeen=false;
+loadedKey=null;
+
+if(ytReady){
+try{player.stopVideo();}catch(e){}
 }
 
-#qr {
-    padding: 6px;
-    margin: 0 auto 3px;
+notice("LETIOKÊ Messenger\n\nO palco é seu!\n\nEscaneie o QR Code para cantar");
+
+}else if(previousKey!==current.key&&!transitioning){
+notice("Toque em Iniciar");
 }
 
-#qr img,
-#qr canvas {
-    width: min(10vw, 18vh, 110px) !important;
-    height: min(10vw, 18vh, 110px) !important;
-}
-
-.qrtext {
-    font-size: 10px;
-}
-
-.conversation {
-    gap: 3px;
-}
-
-.recipient {
-    padding: 3px 6px;
-    font-size: 10px;
-}
-
-.screen {
-    flex: 1;
-    min-height: 0;
-    border-width: 1px;
-}
-
-#video {
-    width: 100%;
-    height: 100%;
-}
-
-.formatbar {
-    padding: 2px 6px;
-    gap: 10px;
-}
-
-.fontletter {
-    font-size: 13px;
-}
-
-.messagebox {
-    min-height: 0;
-    padding: 4px 7px;
-    gap: 0;
-}
-
-#current {
-    font-size: clamp(11px, 1.3vw, 18px);
-    line-height: 1.2;
-    white-space: normal;
-}
-
-.statusbar {
-    padding: 2px 6px;
-    font-size: 9px;
-}
-
-@media (max-height: 500px) {
-    .formatbar {
-        display: none;
-    }
-
-    .nextbox .pixel {
-        display: none;
-    }
-
-    .toolbar {
-        padding: 2px 5px;
-    }
-}
+},error=>{
+authorized=false;
+buttons();
+status("Erro de sincronização: "+error.message);
+}));
+});
+</script>
+</body>
+</html>
