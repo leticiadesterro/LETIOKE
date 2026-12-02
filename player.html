@@ -4,46 +4,290 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LETIOKÊ — Projeção</title>
+<title>LETIOKÊ Messenger</title>
 
 <style>
-*{box-sizing:border-box}
+
+*{
+  box-sizing:border-box;
+}
+
+:root{
+  --pink:#e879b7;
+  --darkpink:#a82c79;
+  --lightpink:#ffe4f3;
+  --border:#bd7ca5;
+}
 
 body{
   margin:0;
-  background:#151019;
-  color:white;
-  font-family:system-ui,sans-serif;
+  background:#e7a2ce;
+  color:#222;
+  font-family:Tahoma,Verdana,Arial,sans-serif;
+  font-size:13px;
 }
 
-main{
-  min-height:100dvh;
-  padding:16px;
-  border:3px solid #ed72bb;
+button,input{
+  font-family:Tahoma,Verdana,Arial,sans-serif;
 }
 
-header{
+.window{
+  height:100dvh;
+  min-height:480px;
   display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-bottom:12px;
+  flex-direction:column;
+  border:3px solid #b83889;
+  background:#f8d8eb;
+  overflow:hidden;
 }
 
-h1{
-  color:#ed72bb;
-  margin:0;
+/* BARRA WINDOWS XP */
+
+.titlebar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:32px;
+  padding:4px 7px;
+  background:linear-gradient(
+    #ffbde6 0%,
+    #e969b5 12%,
+    #c74498 48%,
+    #ba3188 85%,
+    #ed8ac5 100%
+  );
+  color:white;
+  text-shadow:1px 1px #853260;
+  font-size:15px;
+  font-weight:bold;
 }
+
+.titlebar .spacer{
+  flex:1;
+}
+
+.windowbutton{
+  display:grid;
+  place-items:center;
+  width:23px;
+  height:23px;
+  color:white;
+  font:bold 17px Tahoma;
+  border:1px solid white;
+  border-radius:3px;
+  background:linear-gradient(#f5a9d7,#c23c92);
+  box-shadow:inset 1px 1px 2px #fff9;
+}
+
+.windowbutton.close{
+  background:linear-gradient(#ffa5b5,#d84262);
+}
+
+/* MENU ANTIGO */
+
+.menubar{
+  display:flex;
+  gap:20px;
+  padding:6px 12px;
+  background:#fff0f8;
+  border-bottom:1px solid #dba6c7;
+  font-size:12px;
+}
+
+/* BARRA DE FERRAMENTAS */
+
+.toolbar{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:7px 12px;
+  background:linear-gradient(#fff5fc,#efb9da);
+  border-top:1px solid white;
+  border-bottom:1px solid #ba80a4;
+}
+
+.tool{
+  min-width:65px;
+  padding:5px 10px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:3px;
+  color:#432237;
+  border:1px solid transparent;
+  background:transparent;
+  cursor:pointer;
+  font-size:11px;
+}
+
+.tool:hover{
+  border:1px solid #bd7ca5;
+  background:linear-gradient(#fff,#f6c4e2);
+}
+
+.tool:active{
+  background:#e5a4cc;
+  border:1px inset #bd7ca5;
+}
+
+.tool:disabled{
+  opacity:.45;
+}
+
+.pixel{
+  width:28px;
+  height:28px;
+  image-rendering:pixelated;
+  shape-rendering:crispEdges;
+}
+
+.smallpixel{
+  width:18px;
+  height:18px;
+  image-rendering:pixelated;
+  shape-rendering:crispEdges;
+  flex-shrink:0;
+}
+
+/* COLUNAS */
 
 .layout{
+  flex:1;
+  min-height:0;
   display:grid;
-  grid-template-columns:minmax(0,3fr) minmax(180px,1fr);
-  gap:16px;
+  grid-template-columns:minmax(165px,24%) minmax(0,1fr);
+  gap:7px;
+  padding:7px;
+  background:linear-gradient(#f9d9ed,#e9acd2);
+}
+
+/* LATERAL ESQUERDA */
+
+aside{
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  padding:7px;
+  gap:7px;
+  background:#fff7fc;
+  border:1px solid #a86d93;
+  box-shadow:inset 1px 1px 0 white;
+  overflow:hidden;
+}
+
+.paneltitle{
+  padding:5px 7px;
+  color:#60234b;
+  font-weight:bold;
+  background:linear-gradient(#fff4fb,#edb0d6);
+  border:1px solid #cc8bb4;
+}
+
+.nextbox{
+  padding:10px;
+  min-height:65px;
+  border:1px solid #d08db7;
+  background:linear-gradient(#fff2fa,#f4c3e1);
+  box-shadow:inset 1px 1px white;
+}
+
+#next{
+  white-space:pre-line;
+  overflow-wrap:anywhere;
+  font-size:clamp(12px,1.6vw,21px);
+  font-weight:bold;
+  line-height:1.4;
+}
+
+#queue{
+  list-style:none;
+  padding:0;
+  margin:0;
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+}
+
+#queue li{
+  display:flex;
+  gap:6px;
+  padding:8px 3px;
+  border-bottom:1px solid #efd6e5;
+}
+
+.contacttext{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+
+.contactname{
+  display:block;
+  color:#222;
+  font-weight:bold;
+  font-size:clamp(12px,1.2vw,17px);
+}
+
+.contacttitle{
+  display:block;
+  margin-top:3px;
+  color:#777;
+  font-size:clamp(10px,1vw,14px);
+}
+
+.qrpanel{
+  flex-shrink:0;
+  text-align:center;
+  padding:7px;
+  background:linear-gradient(#fff,#f8dcec);
+  border:1px solid #c58caf;
+}
+
+#qr{
+  background:white;
+  padding:10px;
+  width:fit-content;
+  max-width:100%;
+  margin:0 auto 6px;
+  border:1px solid #ddd;
+}
+
+#qr img,#qr canvas{
+  display:block;
+  width:clamp(70px,12vw,145px)!important;
+  height:clamp(70px,12vw,145px)!important;
+  image-rendering:pixelated;
+}
+
+.qrtext{
+  font-weight:bold;
+  color:#54213f;
+  font-size:12px;
+}
+
+/* JANELA DA CONVERSA */
+
+.conversation{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  gap:5px;
+}
+
+.recipient{
+  padding:6px 9px;
+  border:1px solid #bd7ca5;
+  background:#fff7fc;
+  font-size:12px;
 }
 
 .screen{
   position:relative;
-  aspect-ratio:16/9;
+  flex:1;
+  min-height:0;
   background:black;
+  border:2px inset #b67da0;
+  overflow:hidden;
 }
 
 #video{
@@ -57,14 +301,22 @@ h1{
   position:absolute;
   inset:0;
   display:flex;
-  flex-direction:column;
-  justify-content:center;
   align-items:center;
-  text-align:center;
-  background:#151019;
+  justify-content:center;
   padding:20px;
+  text-align:center;
   white-space:pre-line;
-  font-size:clamp(22px,4vw,48px);
+  background:linear-gradient(
+    145deg,
+    #fff3fb,
+    #f4badc,
+    #e48cbd
+  );
+  color:#8a205f;
+  font-family:Tahoma,Verdana,sans-serif;
+  font-size:clamp(22px,4vw,54px);
+  font-weight:bold;
+  text-shadow:1px 1px white;
   pointer-events:none;
 }
 
@@ -72,128 +324,343 @@ h1{
   display:none;
 }
 
-aside{
-  background:#29202e;
-  border-radius:12px;
-  padding:14px;
-  overflow-wrap:anywhere;
+/* CAMPO DE DIGITAÇÃO */
+
+.formatbar{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:5px 9px;
+  background:linear-gradient(#fff0f9,#efb5d8);
+  border:1px solid #c28aaf;
 }
 
-#next{
-  background:#ed72bb;
-  color:#151019;
-  padding:12px;
-  border-radius:8px;
-  font-size:20px;
-  white-space:pre-line;
+.fontletter{
+  font:bold 21px Georgia;
+  color:#512577;
 }
 
-#queue{
-  padding-left:24px;
-  max-height:35vh;
-  overflow:auto;
-}
-
-li{
-  padding:8px 0;
-  border-bottom:1px solid #49364e;
-}
-
-small{
-  display:block;
-  color:#ccc;
-}
-
-#qr{
+.messagebox{
+  min-height:65px;
+  padding:10px 12px;
   background:white;
-  padding:8px;
-  width:128px;
-  height:128px;
-  margin:15px auto;
-}
-
-#qr img,#qr canvas{
-  width:112px;
-  height:112px;
-}
-
-button,input{
-  font:inherit;
-  padding:10px;
-  border:0;
-  border-radius:8px;
-  margin:4px;
-}
-
-button{
-  background:#ed72bb;
-  color:#151019;
-  cursor:pointer;
-}
-
-button:disabled{
-  opacity:.4;
+  border:2px inset #c58caf;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:5px;
 }
 
 #current{
-  font-size:24px;
-  margin:12px 0;
-}
-
-#status{
-  color:#ccc;
-  font-size:14px;
+  font-size:clamp(15px,2vw,28px);
+  color:#222;
+  overflow-wrap:anywhere;
+  white-space:pre-line;
 }
 
 #login{
-  margin-top:15px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  padding:6px;
+  background:#f9d5ea;
+  border:1px solid #c58caf;
 }
 
-#count{
-  color:#ed72bb;
+#login[hidden]{
+  display:none;
 }
 
-@media(max-width:650px){
+#login input{
+  min-width:0;
+  flex:1;
+  padding:7px;
+  border:2px inset #c58caf;
+  background:white;
+}
+
+.xpbutton{
+  padding:5px 12px;
+  border:1px solid #a16b91;
+  border-radius:3px;
+  background:linear-gradient(#fff,#efb4d7);
+  box-shadow:inset 1px 1px white;
+  cursor:pointer;
+  color:#442137;
+}
+
+/* BARRA INFERIOR */
+
+.statusbar{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:4px 8px;
+  background:#f4c6e1;
+  border-top:1px solid white;
+  color:#53364a;
+  font-size:11px;
+}
+
+.online{
+  width:8px;
+  height:8px;
+  background:#42ad36;
+  border:1px solid #247a22;
+}
+
+#status{
+  flex:1;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+@media(max-width:600px){
+
   .layout{
-    grid-template-columns:1fr;
+    grid-template-columns:32% minmax(0,1fr);
   }
+
+  .toolbar{
+    gap:3px;
+  }
+
+  .tool{
+    min-width:45px;
+    padding:4px;
+  }
+
+  .menubar{
+    gap:10px;
+    font-size:10px;
+  }
+
 }
+
 </style>
 </head>
 
 <body>
 
-<main>
+<!-- ÍCONES PIXELADOS -->
 
-<header>
-  <h1>LETIOKÊ</h1>
-  <button id="full">Tela cheia</button>
-</header>
+<svg xmlns="http://www.w3.org/2000/svg"
+style="position:absolute;width:0;height:0">
+
+<symbol id="person" viewBox="0 0 16 16">
+  <path fill="#205820"
+  d="M5 1h6v1h2v6h-2v2h3v2h1v4H1v-4h1v-2h3V8H3V2h2z"/>
+  <path fill="#90e663"
+  d="M5 2h6v1h1v4h-2v2H6V7H4V3h1z"/>
+  <path fill="#46ad32"
+  d="M4 10h8v2h2v3H2v-3h2z"/>
+  <path fill="#d4ffb4"
+  d="M5 3h4v2H5z"/>
+</symbol>
+
+<symbol id="playicon" viewBox="0 0 16 16">
+  <path fill="#285f25"
+  d="M3 1h3v2h3v2h3v2h3v2h-3v2H9v2H6v2H3z"/>
+  <path fill="#6edb4b"
+  d="M4 3h2v2h3v2h3v2H9v2H6v2H4z"/>
+</symbol>
+
+<symbol id="pauseicon" viewBox="0 0 16 16">
+  <path fill="#8c6320"
+  d="M2 2h5v12H2zM9 2h5v12H9z"/>
+  <path fill="#ffdb68"
+  d="M3 3h3v10H3zM10 3h3v10h-3z"/>
+</symbol>
+
+<symbol id="skipicon" viewBox="0 0 16 16">
+  <path fill="#285f25"
+  d="M1 2h3v2h3v2h3v4H7v2H4v2H1zM12 2h3v12h-3z"/>
+  <path fill="#7bd54d"
+  d="M2 4h2v2h3v4H4v2H2zM13 3h1v10h-1z"/>
+</symbol>
+
+<symbol id="screenicon" viewBox="0 0 16 16">
+  <path fill="#555"
+  d="M0 1h16v11H0zM6 12h4v2h3v2H3v-2h3z"/>
+  <path fill="#8ed7ef"
+  d="M1 2h14v8H1z"/>
+  <path fill="#e4f9ff"
+  d="M2 3h12v2H2z"/>
+</symbol>
+
+<symbol id="smileicon" viewBox="0 0 16 16">
+  <path fill="#9e7017"
+  d="M4 0h8v2h2v2h2v8h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z"/>
+  <path fill="#ffe05b"
+  d="M4 2h8v2h2v8h-2v2H4v-2H2V4h2z"/>
+  <path fill="#5a4217"
+  d="M4 5h2v3H4zM10 5h2v3h-2zM4 10h2v2h4v-2h2v3H4z"/>
+</symbol>
+
+<symbol id="micicon" viewBox="0 0 16 16">
+  <path fill="#555"
+  d="M5 0h6v2h2v6h-2v2H5V8H3V2h2zM7 10h2v6H7z"/>
+  <path fill="#bbb"
+  d="M5 2h6v6H5z"/>
+  <path fill="#777"
+  d="M5 4h6v1H5zM5 6h6v1H5z"/>
+</symbol>
+
+<symbol id="gifticon" viewBox="0 0 16 16">
+  <path fill="#ad2866"
+  d="M1 5h14v4h-1v7H2V9H1zM4 1h3v4H4zM9 1h3v4H9z"/>
+  <path fill="#f48dc3"
+  d="M3 9h10v6H3zM2 6h12v2H2z"/>
+  <path fill="#ffe78c"
+  d="M7 5h2v11H7z"/>
+</symbol>
+
+</svg>
+
+<div class="window">
+
+<!-- TÍTULO -->
+
+<div class="titlebar">
+
+  <svg class="smallpixel">
+    <use href="#person"/>
+  </svg>
+
+  LETIOKÊ Messenger
+
+  <div class="spacer"></div>
+
+  <span class="windowbutton">_</span>
+  <span class="windowbutton">□</span>
+  <span class="windowbutton close">×</span>
+
+</div>
+
+<!-- MENU -->
+
+<div class="menubar">
+  <span><u>A</u>rquivo</span>
+  <span><u>C</u>ontatos</span>
+  <span>Aç<u>õ</u>es</span>
+  <span><u>F</u>erramentas</span>
+  <span>A<u>j</u>uda</span>
+</div>
+
+<!-- CONTROLES -->
+
+<div class="toolbar">
+
+  <button class="tool" id="start" disabled>
+    <svg class="pixel">
+      <use href="#playicon"/>
+    </svg>
+    Iniciar
+  </button>
+
+  <button class="tool" id="pause" disabled>
+    <svg class="pixel">
+      <use href="#pauseicon"/>
+    </svg>
+    Pausar
+  </button>
+
+  <button class="tool" id="skip" disabled>
+    <svg class="pixel">
+      <use href="#skipicon"/>
+    </svg>
+    Pular
+  </button>
+
+  <button class="tool" id="full">
+    <svg class="pixel">
+      <use href="#screenicon"/>
+    </svg>
+    Tela cheia
+  </button>
+
+</div>
 
 <div class="layout">
 
-<section>
+<!-- COLUNA ESQUERDA -->
 
-  <div class="screen">
-    <div id="video"></div>
-    <div id="notice">Aguardando músicas</div>
+<aside>
+
+  <div class="paneltitle">
+    Próximo a cantar
   </div>
 
-  <div id="current">Ninguém cantando</div>
+  <div class="nextbox">
 
-  <div id="controls">
+    <svg class="pixel">
+      <use href="#person"/>
+    </svg>
 
-    <button id="start" disabled>
-      Iniciar / continuar
-    </button>
+    <div id="next">Fila vazia</div>
 
-    <button id="pause" disabled>
-      Pausar
-    </button>
+  </div>
 
-    <button id="skip" disabled>
-      Pular
-    </button>
+  <div class="paneltitle">
+    Fila de espera (<span id="count">0</span>)
+  </div>
+
+  <ul id="queue"></ul>
+
+  <div class="qrpanel">
+
+    <div id="qr"></div>
+
+    <div class="qrtext">
+      Escaneie para cantar
+    </div>
+
+  </div>
+
+</aside>
+
+<!-- COLUNA DIREITA -->
+
+<section class="conversation">
+
+  <div class="recipient">
+    Para: Todos os contatos (Online)
+  </div>
+
+  <div class="screen">
+
+    <div id="video"></div>
+
+    <div id="notice">
+      Aguardando músicas...
+    </div>
+
+  </div>
+
+  <div class="formatbar">
+
+    <span class="fontletter">A</span>
+
+    <svg class="smallpixel">
+      <use href="#smileicon"/>
+    </svg>
+
+    <svg class="smallpixel">
+      <use href="#micicon"/>
+    </svg>
+
+    <svg class="smallpixel">
+      <use href="#gifticon"/>
+    </svg>
+
+  </div>
+
+  <div class="messagebox">
+
+    <div id="current">
+      Ninguém cantando
+    </div>
 
   </div>
 
@@ -213,35 +680,27 @@ button:disabled{
       required
     >
 
-    <button>Entrar</button>
+    <button class="xpbutton">
+      Entrar
+    </button>
 
   </form>
 
-  <p id="status">Conectando...</p>
-
 </section>
-
-<aside>
-
-  <small>PRÓXIMO A CANTAR</small>
-
-  <div id="next">Fila vazia</div>
-
-  <h3>Fila de espera (<span id="count">0</span>)</h3>
-
-  <ol id="queue"></ol>
-
-  <div id="qr"></div>
-
-  <p style="text-align:center">
-    Escaneie para cantar
-  </p>
-
-</aside>
 
 </div>
 
-</main>
+<div class="statusbar">
+
+  <span class="online"></span>
+
+  <span id="status">Conectando...</span>
+
+  <span>LETIOKÊ Messenger</span>
+
+</div>
+
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 
@@ -321,9 +780,11 @@ try{
 
     text:"https://leticiadesterro.github.io/LETIOKE/",
 
-    width:112,
+    width:160,
 
-    height:112
+    height:160,
+
+    correctLevel:QRCode.CorrectLevel.M
 
   });
 
@@ -383,11 +844,31 @@ function sortedQueue(queue){
 
 }
 
+function contactIcon(){
+
+  const ns = "http://www.w3.org/2000/svg";
+
+  const svg = document.createElementNS(ns,"svg");
+
+  svg.setAttribute("class","smallpixel");
+
+  const use = document.createElementNS(ns,"use");
+
+  use.setAttribute("href","#person");
+
+  svg.append(use);
+
+  return svg;
+
+}
+
 function render(){
 
   $("current").textContent = current
 
-    ? current.name + " — " + current.title
+    ? current.title +
+      "\nCantando agora: " +
+      current.name
 
     : "Ninguém cantando";
 
@@ -407,29 +888,29 @@ function render(){
 
   $("queue").replaceChildren();
 
-  waiting.forEach((song,index)=>{
+  waiting.forEach((song)=>{
 
     const li = document.createElement("li");
 
-    const name = document.createElement("strong");
+    const info = document.createElement("div");
+
+    info.className = "contacttext";
+
+    const name = document.createElement("span");
+
+    name.className = "contactname";
 
     name.textContent = song.name;
 
-    const title = document.createElement("small");
+    const title = document.createElement("span");
+
+    title.className = "contacttitle";
 
     title.textContent = song.title;
 
-    li.append(name,title);
+    info.append(name,title);
 
-    if(index === 0){
-
-      const label = document.createElement("small");
-
-      label.textContent = "Próximo a cantar";
-
-      li.append(label);
-
-    }
+    li.append(contactIcon(),info);
 
     $("queue").append(li);
 
@@ -549,7 +1030,7 @@ window.onYouTubeIframeAPIReady = function(){
 
         if(current){
 
-          notice("Toque em Iniciar / continuar");
+          notice("Toque em Iniciar");
 
         }
 
@@ -589,9 +1070,9 @@ window.onYouTubeIframeAPIReady = function(){
 
         if(busy || transitioning) return;
 
-        notice("Toque em Iniciar / continuar");
+        notice("Toque em Iniciar");
 
-        status("Safari bloqueou a reprodução automática.");
+        status("Reprodução automática bloqueada pelo navegador.");
 
       },
 
@@ -684,21 +1165,10 @@ async function advance(withTransition){
 
   try{
 
-    /*
-      Busca o estado completo antes da transação.
-      Isso evita depender apenas do cache local.
-    */
-
     const snapshot = await get(ref(db));
 
     const expectedKey =
       snapshot.child("current/key").val() || null;
-
-    /*
-      Atualiza current e queue juntos.
-      A próxima música sai da fila e passa a ser
-      a música atual em uma única operação.
-    */
 
     const result = await runTransaction(
 
@@ -761,10 +1231,6 @@ async function advance(withTransition){
 
     }
 
-    /*
-      Usa o resultado confirmado pelo Firebase.
-    */
-
     current = result.snapshot.child("current").val();
 
     songs = sortedQueue(
@@ -789,19 +1255,21 @@ async function advance(withTransition){
 
       notice(
 
-        "O PALCO É SEU!\n\n" +
+        "LETIOKÊ Messenger\n\n" +
+
+        "O palco é seu!\n\n" +
 
         "Escaneie o QR Code para cantar"
 
       );
 
-      status("Fila vazia");
+      status("Online — Fila vazia");
 
       return;
 
     }
 
-    status("Próxima música selecionada: " + current.title);
+    status("Próxima música: " + current.title);
 
     if(withTransition){
 
@@ -829,7 +1297,7 @@ async function advance(withTransition){
 
 }
 
-/* DETECÇÃO ADICIONAL DO FINAL */
+/* DETECÇÃO DO FINAL */
 
 setInterval(()=>{
 
@@ -984,9 +1452,9 @@ onAuthStateChanged(auth,user=>{
 
           connected
 
-            ? "Conectado"
+            ? "Online — Conectado"
 
-            : "Sem conexão"
+            : "Offline — Sem conexão"
 
         );
 
@@ -995,11 +1463,6 @@ onAuthStateChanged(auth,user=>{
     )
 
   );
-
-  /*
-    Um único observador mantém a música atual
-    e a fila sincronizadas.
-  */
 
   subscriptions.push(
 
@@ -1041,7 +1504,9 @@ onAuthStateChanged(auth,user=>{
 
           notice(
 
-            "O PALCO É SEU!\n\n" +
+            "LETIOKÊ Messenger\n\n" +
+
+            "O palco é seu!\n\n" +
 
             "Escaneie o QR Code para cantar"
 
@@ -1055,7 +1520,7 @@ onAuthStateChanged(auth,user=>{
 
         ){
 
-          notice("Toque em Iniciar / continuar");
+          notice("Toque em Iniciar");
 
         }
 
